@@ -2,7 +2,7 @@
 // @name         深大人工具箱
 // @name:en      SZUer Toolbox
 // @namespace    https://github.com/emo-bird/szuer-toolbox
-// @version      1.2.22
+// @version      1.2.22.1
 // @description  深大校园站工具箱：UOOC 课程助手 + 本科选课助手。完全自研 UI，无外部运行时依赖。
 // @description:en  Toolbox for SZU campus sites: UOOC course helper + undergraduate course-selection helper.
 // @author       一门鸽鸽 (emo_bird) & DeepSeek
@@ -47,7 +47,7 @@
  * ============================================================================
  */
 
-/* 构建信息：2026-12-19T18:26:20.435Z（构建号 138） */
+/* 构建信息：2026-12-22T14:12:59.221Z（构建号 13） */
 
 "use strict";
 (() => {
@@ -87,12 +87,16 @@
     return LEVEL_RANK[level] >= LEVEL_RANK[minLevel];
   }
   function entries() {
+    return readSince(0).rows;
+  }
+  function readSince(cursor) {
+    const firstSeq = seq - buffer.length + 1;
     const visible = [];
-    for (let i = 0; i < buffer.length; i += 1) {
+    for (let i = Math.max(0, cursor + 1 - firstSeq); i < buffer.length; i += 1) {
       const entry = buffer[(oldest + i) % CAPACITY];
       if (passesLevel(entry.level)) visible.push(entry);
     }
-    return visible;
+    return { rows: visible, firstSeq, cursor: seq };
   }
   function rawCount() {
     return buffer.length;
@@ -1540,8 +1544,15 @@ ${options.desc ?? ""}
 
   // src/common/ui/tabs/log.ts
   var LEVELS = ["debug", "info", "warn", "error"];
-  async function copyAll() {
-    await copyText(dump());
+  async function copyAll({ host }) {
+    const text2 = dump();
+    if (!text2) {
+      host.toast("当前没有可复制的日志", "info");
+      return;
+    }
+    const result = await copyText(text2);
+    if (result.ok) host.toast("已复制当前等级下的日志", "success");
+    else host.toast(`复制日志失败：${result.detail}`, "error");
   }
   var tabCss = `
 /*
@@ -1558,7 +1569,7 @@ ${options.desc ?? ""}
 .sztb-log { overflow: auto; flex: 1 1 auto; }
 .sztb-log-empty { padding: 20px 8px; text-align: center; color: var(--sztb-text-dim); font-size: 12.5px; }
 `;
-  function renderTab2(root) {
+  function renderTab2(root, ctx) {
     const levelSelect = el("select", { class: "sztb-input", style: { width: "auto" } });
     for (const level of LEVELS) {
       const opt = el("option", { text: level, attrs: { value: level } });
@@ -1586,7 +1597,7 @@ ${options.desc ?? ""}
       attrs: { type: "button" },
       on: {
         click: () => {
-          void copyAll();
+          void copyAll(ctx);
         }
       }
     });
@@ -1617,13 +1628,6 @@ ${options.desc ?? ""}
       if (autoScroll) scrollToBottom();
       else pre.scrollTop = Math.min(lastTop, pre.scrollHeight);
     }
-    const sizeObserver = new ResizeObserver(() => {
-      const nowVisible = pre.clientHeight > 0;
-      if (nowVisible === visible) return;
-      visible = nowVisible;
-      if (nowVisible) restoreScroll();
-    });
-    sizeObserver.observe(pre);
     function line(entry) {
       return el("div", {
         class: "sztb-log-line",
@@ -1639,25 +1643,58 @@ ${options.desc ?? ""}
       const buffered = rawCount();
       emptyHint2.textContent = buffered === 0 ? "暂无日志。" : `当前没有等级 ≥ ${getLevel()} 的日志（缓冲里另有 ${buffered} 条被过滤掉了）。`;
     }
-    function repaint() {
-      const stick = autoScroll || atBottom();
-      clear2(pre);
-      for (const entry of entries()) pre.appendChild(line(entry));
-      syncEmptyHint();
-      if (stick) scrollToBottom();
-      autoScroll = stick;
+    let cursor = 0;
+    function syncRows() {
+      const batch = readSince(cursor);
+      cursor = batch.cursor;
+      let changed = false;
+      while (pre.firstElementChild && Number(pre.firstElementChild.getAttribute("data-seq")) < batch.firstSeq) {
+        changed = true;
+        pre.firstElementChild.remove();
+      }
+      if (batch.rows.length) {
+        const fragment = document.createDocumentFragment();
+        for (const entry of batch.rows) fragment.appendChild(line(entry));
+        pre.appendChild(fragment);
+        changed = true;
+      }
+      if (changed || !pre.childElementCount) syncEmptyHint();
+      return changed;
     }
-    repaint();
-    const off = subscribe((entry) => {
-      const first = pre.firstElementChild;
-      const evicted = first !== null && Number(first.dataset["seq"]) <= entry.seq - rawCount();
-      if (evicted) first.remove();
-      const shown = passesLevel(entry.level);
-      if (shown) pre.appendChild(line(entry));
-      if (evicted || shown || pre.childElementCount === 0) syncEmptyHint();
-      if ((evicted || shown) && visible && autoScroll) scrollToBottom();
+    let frame = null;
+    function cancelPending() {
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+    }
+    function repaint() {
+      cancelPending();
+      const stick = autoScroll || atBottom();
+      cursor = 0;
+      clear2(pre);
+      syncRows();
+      autoScroll = stick || !pre.childElementCount;
+      restoreScroll();
+    }
+    const sizeObserver = new ResizeObserver(() => {
+      const nowVisible = wrap.clientHeight > 0;
+      if (nowVisible === visible) return;
+      visible = nowVisible;
+      cancelPending();
+      if (visible) {
+        syncRows();
+        restoreScroll();
+      }
+    });
+    sizeObserver.observe(wrap);
+    const off = subscribe(() => {
+      if (!visible || frame !== null) return;
+      frame = requestAnimationFrame(() => {
+        frame = null;
+        if (syncRows() && autoScroll) scrollToBottom();
+      });
     });
     return () => {
+      cancelPending();
       sizeObserver.disconnect();
       off();
     };
@@ -1667,9 +1704,7 @@ ${options.desc ?? ""}
     title: "日志",
     order: 90,
     css: tabCss,
-    mount(root) {
-      return renderTab2(root);
-    }
+    mount: renderTab2
   };
 
   // src/common/core/limits.ts
@@ -3458,6 +3493,15 @@ ${prompt}` : prompt);
     if (!page || !/^\/home\/learn\/(?:index\/?$|new\/\d+(?:\/|$))/.test(page.pathname)) return null;
     return courseIdFromLocation(page.pathname, page.hash);
   }
+  function referenceCourseFromUrl(value) {
+    try {
+      const url = new URL(value.trim());
+      if (!/^https?:$/.test(url.protocol) || !/(^|\.)uooc\.net\.cn$/.test(url.hostname) || url.username || url.password || url.port) return null;
+      return referenceCourseId(url);
+    } catch {
+      return null;
+    }
+  }
   var COURSE_REFERENCE_LIFETIME_MS = 180 * 24 * 60 * 60 * 1e3;
   var REFERENCE_TEXT = "uooc:reference-text:";
   var REFERENCE_FILE = "uooc:reference-file:";
@@ -3895,6 +3939,132 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     }
   }
 
+  // src/sites/uooc/ai/paper.ts
+  function isAnswerable(kind) {
+    return kind !== "other";
+  }
+  function questionInputIssue(question, allowImages = false) {
+    if (question.contentIssue !== void 0) return question.contentIssue;
+    if (!allowImages && (question.images?.length ?? 0) > 0) return "题目包含图片，需要支持图片输入的模型";
+    if (question.stem.trim() === "") return "没有可读取的题干";
+    if ((question.kind === "single" || question.kind === "multi") && question.options.length === 0) {
+      return "没有可读取的选项";
+    }
+    return null;
+  }
+  function kindOf(typeText, type) {
+    const t = typeText.trim();
+    if (t.includes("多选")) return "multi";
+    if (t.includes("单选")) return "single";
+    if (t.includes("判断")) return "judge";
+    if (t.includes("填空")) return "blank";
+    if (/论述|简答|问答|名词解释/.test(t)) return "essay";
+    switch (type) {
+      case "10":
+        return "single";
+      case "11":
+        return "multi";
+      case "20":
+        return "judge";
+      case "30":
+        return "blank";
+      default:
+        return "other";
+    }
+  }
+  function toOptions(raw) {
+    if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return [];
+    const out = [];
+    for (const [key, value] of Object.entries(raw)) {
+      if (!/^[A-Za-z]$/.test(key)) continue;
+      const letter = key.toUpperCase();
+      const content = typeof value === "string" || typeof value === "number" ? readRichInput(String(value), letter) : { text: "", images: [], issue: "选项 " + letter + " 的内容格式无法读取" };
+      out.push({ key: letter, content });
+    }
+    return out.sort((a, b) => a.key.localeCompare(b.key));
+  }
+  function asString(v) {
+    return v === null || v === void 0 ? "" : String(v);
+  }
+  function toStudentAnswer(raw) {
+    if (Array.isArray(raw)) {
+      return raw.map((x) => asString(x).trim()).filter((s2) => s2 !== "");
+    }
+    const s = asString(raw).trim();
+    return s === "" ? [] : [s];
+  }
+  function blankCountOf(raw, kind) {
+    if (kind !== "blank") return 0;
+    if (Array.isArray(raw)) return raw.length;
+    if (raw !== null && typeof raw === "object") return Object.keys(raw).length;
+    return 0;
+  }
+  function toExamQuestion(raw) {
+    if (raw === null || typeof raw !== "object") return null;
+    const o = raw;
+    const id = asString(o["id"]).trim();
+    if (id === "") return null;
+    const typeText = asString(o["type_text"]);
+    const kind = kindOf(typeText, asString(o["type"]));
+    const stem = readRichInput(asString(o["question"]), "stem");
+    const options = toOptions(o["options"]);
+    const images = [...stem.images, ...options.flatMap(({ content }) => content.images)];
+    const optionIssue = options.find(({ content }) => content.issue !== void 0 || content.text === "");
+    const contentIssue = stem.issue ?? optionIssue?.content.issue ?? (optionIssue !== void 0 ? "选项 " + optionIssue.key + " 没有可读取的内容" : void 0) ?? (images.length > 4 ? "题目图片数量超出处理上限" : void 0);
+    return {
+      id,
+      kind,
+      typeText,
+      stem: stem.text,
+      options: options.map(({ key, content }) => ({ key, text: content.text })),
+      ...contentIssue === void 0 ? {} : { contentIssue },
+      ...contentIssue === void 0 && images.length > 0 ? { images } : {},
+      score: asString(o["score"]),
+      studentAnswer: toStudentAnswer(o["student_answer"]),
+      blankCount: blankCountOf(o["options"], kind)
+    };
+  }
+  async function fetchExamCourse(tid, signal) {
+    try {
+      const res = await request({
+        url: `${location.origin}/exam/taskInfo?${qs({ tid })}`,
+        responseType: "json",
+        timeoutMs: 5e3,
+        priority: PRIORITY.HIGH,
+        signal
+      });
+      const body = res.json;
+      const data = body?.data;
+      const id = typeof data?.course_id === "string" || typeof data?.course_id === "number" ? String(data.course_id) : "";
+      if (res.status < 200 || res.status >= 300 || String(data?.id) !== tid || !/^\d+$/.test(id) || id === "0") return null;
+      return { id, name: typeof data?.course_name === "string" ? data.course_name.trim().slice(0, 200) : "" };
+    } catch {
+      signal.throwIfAborted();
+      return null;
+    }
+  }
+  async function fetchPaper(tid, signal) {
+    const res = await request({
+      url: `${location.origin}/exam/getTaskPaper?${qs({ tid })}`,
+      responseType: "json",
+      priority: PRIORITY.HIGH,
+      // 用户 m01884 报备 2 拍板：拉试卷也跟 AI 接口一样给足 60 秒（原来是 20 秒）
+      timeoutMs: 6e4,
+      signal
+    });
+    const body = res.json;
+    const data = body?.["data"] ?? null;
+    const list2 = Array.isArray(data?.["questions"]) ? data["questions"] : null;
+    if (list2 === null) throw new Error("getTaskPaper 响应里没有 questions");
+    const questions = [];
+    for (const item of list2) {
+      const q = toExamQuestion(item);
+      if (q !== null) questions.push(q);
+    }
+    const paper = data?.["paper"] ?? null;
+    return { questions, courseTitle: typeof paper?.["course_title"] === "string" ? paper["course_title"].trim().slice(0, 200) : "" };
+  }
+
   // src/sites/uooc/ai/deepseek-tools-panel.ts
   var actions = [
     ["search", "搜索网页"],
@@ -4085,6 +4255,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
           select.value = "upload";
           select.dispatchEvent(new Event("change"));
           file.focus();
+          file.click();
         }
       }
     };
@@ -4146,6 +4317,16 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
   function hint(text2 = "", live = false) {
     return el("div", { class: "sztb-field-desc", text: text2, attrs: live ? { role: "status" } : {} });
   }
+  function currentExamId(value, page) {
+    const tid = /^\/home\/exam\/(\d+)\/?$/.exec(page.pathname)?.[1];
+    if (!tid) return null;
+    try {
+      const url = new URL(value.trim());
+      return url.origin === page.origin && !url.username && !url.password && url.pathname.replace(/\/$/, "") === `/home/exam/${tid}` ? tid : null;
+    } catch {
+      return null;
+    }
+  }
   function mountModelConfig(root, ctx) {
     let profile = activeAiProfile();
     let creating = false;
@@ -4159,7 +4340,21 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     let test;
     let hideKeyTimer;
     let disposed = false;
-    let courseId = referenceCourseId();
+    const courseLink = input("course-link", "url", { placeholder: "粘贴当前试卷或课程学习页链接", autocomplete: "off" });
+    const identify = button("识别当前课程", () => {
+      courseLink.value = location.origin + location.pathname;
+      onCourseInput();
+    });
+    const courseLinkField = field("目标课程", courseLink, identify);
+    let lookup;
+    let resolved = null;
+    const courseTarget = hint("", true);
+    let linkPage = location.href;
+    const isExamPage = () => /^\/home\/exam\/\d+\/?$/.test(location.pathname);
+    function targetCourseId() {
+      return isExamPage() && location.href === linkPage ? resolved?.id ?? referenceCourseFromUrl(courseLink.value) : referenceCourseId();
+    }
+    let courseId = targetCourseId();
     let deletingFile = false;
     const profileSelect = el("select", { class: "sztb-select", attrs: { id: "sztb-ai-profile" } });
     const name = input("name", "text", { maxlength: "40" });
@@ -4193,7 +4388,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     const inputLimitStepper = attachStepper(inputLimit);
     const context = el("textarea", {
       class: "sztb-input",
-      attrs: { id: "sztb-ai-context", rows: 4, maxlength: DEEPSEEK_MAX_LOCAL_INPUT }
+      attrs: { id: "sztb-ai-context", placeholder: "粘贴正文，文件名或路径不会导入文档", rows: 4, maxlength: DEEPSEEK_MAX_LOCAL_INPUT }
     });
     const courseText = el("textarea", {
       class: "sztb-input",
@@ -4211,7 +4406,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
         "div",
         { class: "sztb-toolbar" },
         button("保存课程资料", () => {
-          if (courseId === null || courseId !== referenceCourseId() || !isDeepSeekEndpoint(baseUrl.value)) return;
+          if (courseId === null || courseId !== targetCourseId() || !isDeepSeekEndpoint(baseUrl.value)) return;
           try {
             setCourseReferenceText(courseId, courseText.value);
             updatePreview();
@@ -4242,7 +4437,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     const fileHint = hint();
     const fileStatus = hint("", true);
     const removeFile = button("解除课程绑定", () => {
-      if (courseId === null || courseId !== referenceCourseId()) return;
+      if (courseId === null || courseId !== targetCourseId()) return;
       try {
         setCourseReferenceFile(courseId);
         updatePreview();
@@ -4252,7 +4447,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       }
     });
     const deleteFile = button("删除云端文件", () => {
-      if (deletingFile || courseId === null || courseId !== referenceCourseId()) return;
+      if (deletingFile || courseId === null || courseId !== targetCourseId()) return;
       const targetCourse = courseId;
       const file = courseReferenceFile(targetCourse);
       if (file === void 0 || !isDeepSeekEndpoint(baseUrl.value)) return;
@@ -4271,7 +4466,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
             confirmText: "永久删除",
             danger: true
           });
-          if (!confirmed || disposed || targetCourse !== referenceCourseId() || courseReferenceFile(targetCourse)?.id !== file.id || !isDeepSeekEndpoint(baseUrl.value) || key !== draftKey({ ...profile, baseUrl: baseUrl.value.trim() })) return;
+          if (!confirmed || disposed || targetCourse !== targetCourseId() || courseReferenceFile(targetCourse)?.id !== file.id || !isDeepSeekEndpoint(baseUrl.value) || key !== draftKey({ ...profile, baseUrl: baseUrl.value.trim() })) return;
           fileStatus.textContent = "正在删除云端文件…";
           await deleteDeepSeekFile(file.id, key);
           try {
@@ -4291,8 +4486,10 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       })();
     });
     const uploadFile = button("上传作答参考文件", () => {
-      if (courseId !== null && courseId === referenceCourseId()) tools.openUpload();
+      if (courseId !== null && courseId === targetCourseId()) tools.openUpload();
     });
+    const fileActions = el("div", { class: "sztb-toolbar" }, uploadFile, removeFile, deleteFile);
+    const contextHint = hint("", true);
     const advanced = el(
       "details",
       { class: "sztb-field" },
@@ -4304,13 +4501,15 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       field("最大输出 Token", maxTokensStepper),
       field("文本输入上限（字符）", inputLimitStepper),
       el("div", { class: "sztb-field-label", text: "作答参考文件" }),
+      courseLinkField,
+      courseTarget,
       fileHint,
-      el("div", { class: "sztb-toolbar" }, uploadFile, removeFile, deleteFile),
+      fileActions,
       fileStatus,
       courseTextField,
-      el("label", { class: "sztb-field-label", text: "作答参考资料", attrs: { for: context.id } }),
+      el("label", { class: "sztb-field-label", text: "作答参考资料（纯文本）", attrs: { for: context.id } }),
       context,
-      hint("作答参考资料随模型方案使用。想按课提供文字，请使用上方「课程文字资料」。")
+      contextHint
     );
     const endpointHint = hint();
     endpointHint.id = "sztb-ai-endpoint-hint";
@@ -4339,7 +4538,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       },
       (file) => {
         if (deletingFile) return "请等待云端文件删除完成";
-        if (courseId === null || courseId !== referenceCourseId()) return "请先打开对应课程的学习页，再上传并绑定文件";
+        if (courseId === null || courseId !== targetCourseId()) return "请先确认目标课程，再上传并绑定文件";
         if (!isDeepSeekEndpoint(baseUrl.value) || deepSeekModel(model.value.trim()) !== DEEPSEEK_FLASH) {
           return "请将模型设为 deepseek-flash 后绑定文件";
         }
@@ -4391,11 +4590,17 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       const referenceFile = courseReferenceFile(courseId);
       const textExpiry = courseReferenceTextExpiry(courseId);
       courseTextExpiry.textContent = textExpiry === void 0 ? "" : `到期日期：${new Date(textExpiry).toLocaleDateString()}`;
+      courseLinkField.hidden = !isExamPage();
+      courseTarget.style.display = isExamPage() ? "" : "none";
+      identify.disabled = lookup !== void 0 || deletingFile;
+      courseTarget.textContent = lookup ? "正在向优课查询所属课程…" : courseId !== null ? `目标课程：${resolved?.name || ""}（ID ${courseId}）。绑定将替换该课原有文件引用。` : currentExamId(courseLink.value, location) ? "优课未返回匹配的课程，请重试或粘贴课程学习页链接。" : courseLink.value.trim() ? "请使用当前试卷或课程学习页的完整网址。" : "可直接识别当前课程，无需填写链接。也可以粘贴课程学习页网址。";
+      fileActions.style.display = courseId === null ? "none" : "";
+      contextHint.textContent = /^[^\r\n]+\.(?:pdf|docx?|pptx?)$/i.test(context.value.trim()) ? "这里只输入了文字，未读取文档内容。请使用上方的文件上传功能。" : "这里的文字随模型方案跨课程使用。" + (courseId === null ? "" : "仅供本课使用的内容请填入「课程文字资料」。");
       uploadFile.disabled = deletingFile || !flash || courseId === null;
       removeFile.hidden = referenceFile === void 0;
       deleteFile.hidden = referenceFile === void 0;
       removeFile.disabled = deleteFile.disabled = deletingFile;
-      fileHint.textContent = courseId === null ? "请打开对应课程的学习页绑定文件。" : referenceFile === void 0 ? "当前课程尚未绑定文件。可上传 PDF、Word 或 PPT。" : deepSeekFileExpired(referenceFile) ? `${referenceFile.name} 已过期，请重新上传或移除。` : `${referenceFile.name} · 已绑定当前课程${flash ? "" : "，切换至 DeepSeek Flash 后启用"}` + (referenceFile.expiresAt === void 0 ? "" : ` · ${new Date(referenceFile.expiresAt).toLocaleDateString()} 到期`);
+      fileHint.textContent = courseId === null ? isExamPage() ? "" : "请在对应课程的学习页管理文件。" : !flash && referenceFile === void 0 ? "上传文件需要 DeepSeek Flash，当前模型不支持。" : referenceFile === void 0 ? "当前课程尚未绑定文件。可上传 PDF、Word 或 PPT。" : deepSeekFileExpired(referenceFile) ? `${referenceFile.name} 已过期，请重新上传或移除。` : `${referenceFile.name} · 已绑定当前课程${flash ? "" : "，切换至 DeepSeek Flash 后启用"}` + (referenceFile.expiresAt === void 0 ? "" : ` · ${new Date(referenceFile.expiresAt).toLocaleDateString()} 到期`);
       modelHint.textContent = !flash ? "联网搜索和阅读链接适用于 deepseek-flash。" : raw !== selected ? `此旧模型 ID 会按 deepseek-flash 请求。` : search.checked || readUrl.checked ? "联网工具开启时，兼容文本协议会替代接口 JSON 模式。" : "";
     }
     function cancelTest() {
@@ -4687,9 +4892,43 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       tools.node
     ));
     load(profile);
+    function resetLookup() {
+      lookup?.abort();
+      lookup = void 0;
+      resolved = null;
+    }
+    function onCourseInput() {
+      resetLookup();
+      linkPage = location.href;
+      const tid = currentExamId(courseLink.value, location);
+      if (!tid) {
+        updateCourse2();
+        return;
+      }
+      const controller2 = new AbortController();
+      lookup = controller2;
+      updateCourse2();
+      void fetchExamCourse(tid, controller2.signal).then((course) => {
+        if (lookup === controller2 && linkPage === location.href) resolved = course;
+      }).catch((error) => {
+        if (!controller2.signal.aborted) fileStatus.textContent = String(error);
+      }).finally(() => {
+        if (lookup !== controller2) return;
+        lookup = void 0;
+        updateCourse2();
+      });
+    }
     function updateCourse2() {
-      const next = referenceCourseId();
-      if (next === courseId) return;
+      if (linkPage !== location.href) {
+        resetLookup();
+        courseLink.value = "";
+        linkPage = location.href;
+      }
+      const next = targetCourseId();
+      if (next === courseId) {
+        updatePreview();
+        return;
+      }
       courseId = next;
       courseText.value = courseReferenceText(next);
       courseTextStatus.textContent = "";
@@ -4697,6 +4936,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       tools.reset();
       updatePreview();
     }
+    courseLink.addEventListener("input", onCourseInput);
     window.addEventListener("hashchange", updateCourse2);
     window.addEventListener("popstate", updateCourse2);
     const stopProfileViews = subscribeAiProfileViews(() => {
@@ -4708,6 +4948,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     });
     return () => {
       disposed = true;
+      resetLookup();
       editorDirty = false;
       stopProfileViews();
       window.removeEventListener("hashchange", updateCourse2);
@@ -5241,132 +5482,6 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
         removeClearButtons(roots());
       }
     };
-  }
-
-  // src/sites/uooc/ai/paper.ts
-  function isAnswerable(kind) {
-    return kind !== "other";
-  }
-  function questionInputIssue(question, allowImages = false) {
-    if (question.contentIssue !== void 0) return question.contentIssue;
-    if (!allowImages && (question.images?.length ?? 0) > 0) return "题目包含图片，需要支持图片输入的模型";
-    if (question.stem.trim() === "") return "没有可读取的题干";
-    if ((question.kind === "single" || question.kind === "multi") && question.options.length === 0) {
-      return "没有可读取的选项";
-    }
-    return null;
-  }
-  function kindOf(typeText, type) {
-    const t = typeText.trim();
-    if (t.includes("多选")) return "multi";
-    if (t.includes("单选")) return "single";
-    if (t.includes("判断")) return "judge";
-    if (t.includes("填空")) return "blank";
-    if (/论述|简答|问答|名词解释/.test(t)) return "essay";
-    switch (type) {
-      case "10":
-        return "single";
-      case "11":
-        return "multi";
-      case "20":
-        return "judge";
-      case "30":
-        return "blank";
-      default:
-        return "other";
-    }
-  }
-  function toOptions(raw) {
-    if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return [];
-    const out = [];
-    for (const [key, value] of Object.entries(raw)) {
-      if (!/^[A-Za-z]$/.test(key)) continue;
-      const letter = key.toUpperCase();
-      const content = typeof value === "string" || typeof value === "number" ? readRichInput(String(value), letter) : { text: "", images: [], issue: "选项 " + letter + " 的内容格式无法读取" };
-      out.push({ key: letter, content });
-    }
-    return out.sort((a, b) => a.key.localeCompare(b.key));
-  }
-  function asString(v) {
-    return v === null || v === void 0 ? "" : String(v);
-  }
-  function toStudentAnswer(raw) {
-    if (Array.isArray(raw)) {
-      return raw.map((x) => asString(x).trim()).filter((s2) => s2 !== "");
-    }
-    const s = asString(raw).trim();
-    return s === "" ? [] : [s];
-  }
-  function blankCountOf(raw, kind) {
-    if (kind !== "blank") return 0;
-    if (Array.isArray(raw)) return raw.length;
-    if (raw !== null && typeof raw === "object") return Object.keys(raw).length;
-    return 0;
-  }
-  function toExamQuestion(raw) {
-    if (raw === null || typeof raw !== "object") return null;
-    const o = raw;
-    const id = asString(o["id"]).trim();
-    if (id === "") return null;
-    const typeText = asString(o["type_text"]);
-    const kind = kindOf(typeText, asString(o["type"]));
-    const stem = readRichInput(asString(o["question"]), "stem");
-    const options = toOptions(o["options"]);
-    const images = [...stem.images, ...options.flatMap(({ content }) => content.images)];
-    const optionIssue = options.find(({ content }) => content.issue !== void 0 || content.text === "");
-    const contentIssue = stem.issue ?? optionIssue?.content.issue ?? (optionIssue !== void 0 ? "选项 " + optionIssue.key + " 没有可读取的内容" : void 0) ?? (images.length > 4 ? "题目图片数量超出处理上限" : void 0);
-    return {
-      id,
-      kind,
-      typeText,
-      stem: stem.text,
-      options: options.map(({ key, content }) => ({ key, text: content.text })),
-      ...contentIssue === void 0 ? {} : { contentIssue },
-      ...contentIssue === void 0 && images.length > 0 ? { images } : {},
-      score: asString(o["score"]),
-      studentAnswer: toStudentAnswer(o["student_answer"]),
-      blankCount: blankCountOf(o["options"], kind)
-    };
-  }
-  async function fetchExamCourse(tid, signal) {
-    try {
-      const res = await request({
-        url: `${location.origin}/exam/taskInfo?${qs({ tid })}`,
-        responseType: "json",
-        timeoutMs: 5e3,
-        priority: PRIORITY.HIGH,
-        signal
-      });
-      const body = res.json;
-      const data = body?.data;
-      const id = typeof data?.course_id === "string" || typeof data?.course_id === "number" ? String(data.course_id) : "";
-      if (res.status < 200 || res.status >= 300 || String(data?.id) !== tid || !/^\d+$/.test(id) || id === "0") return null;
-      return { id, name: typeof data?.course_name === "string" ? data.course_name.trim().slice(0, 200) : "" };
-    } catch {
-      signal.throwIfAborted();
-      return null;
-    }
-  }
-  async function fetchPaper(tid, signal) {
-    const res = await request({
-      url: `${location.origin}/exam/getTaskPaper?${qs({ tid })}`,
-      responseType: "json",
-      priority: PRIORITY.HIGH,
-      // 用户 m01884 报备 2 拍板：拉试卷也跟 AI 接口一样给足 60 秒（原来是 20 秒）
-      timeoutMs: 6e4,
-      signal
-    });
-    const body = res.json;
-    const data = body?.["data"] ?? null;
-    const list2 = Array.isArray(data?.["questions"]) ? data["questions"] : null;
-    if (list2 === null) throw new Error("getTaskPaper 响应里没有 questions");
-    const questions = [];
-    for (const item of list2) {
-      const q = toExamQuestion(item);
-      if (q !== null) questions.push(q);
-    }
-    const paper = data?.["paper"] ?? null;
-    return { questions, courseTitle: typeof paper?.["course_title"] === "string" ? paper["course_title"].trim().slice(0, 200) : "" };
   }
 
   // src/sites/uooc/ai/prompts.ts
@@ -13518,9 +13633,9 @@ ${quiz2.message}` : "");
 
   // src/main.ts
   var log33 = scoped("main");
-  var VERSION = true ? "1.2.22" : "0.0.0-dev";
-  var BUILD_TIME = true ? "2026-12-19T18:26:20.435Z" : null;
-  var BUILD_NO = true ? 138 : null;
+  var VERSION = true ? "1.2.22.1" : "0.0.0-dev";
+  var BUILD_TIME = true ? "2026-12-22T14:12:59.221Z" : null;
+  var BUILD_NO = true ? 13 : null;
   var VERSION_LABEL = BUILD_NO === null ? `v${VERSION}` : `v${VERSION}#${BUILD_NO}`;
   function wireSites() {
     registerSites();

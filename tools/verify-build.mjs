@@ -7,7 +7,8 @@ const lines = text.split('\n');
 
 // 版本号只从 package.json 取：写死的话每次升版本都得回来改这里，
 // 忘了改就是「升了版本、自检却还认旧版」的假绿灯。
-const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+const version = process.env.SZB_VERSION ?? pkg.userscriptVersion ?? pkg.version;
 const versionPattern = new RegExp(`^// @version\\s+${version.replaceAll('.', '\\.')}$`, 'm');
 
 const checks = [

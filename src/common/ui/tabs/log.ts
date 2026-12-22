@@ -8,24 +8,29 @@
 import { el, clear } from '../../utils/dom.ts';
 import { copyText } from '../../utils/clipboard.ts';
 import {
-  entries,
+  readSince,
   dump,
   formatEntry,
   subscribe,
   setLevel,
   getLevel,
   clear as clearLog,
-  passesLevel,
   rawCount,
 } from '../../core/log.ts';
 import type { LogEntry, LogLevel } from '../../core/log.ts';
-import type { TabRegistration } from '../../../sites/types.ts';
+import type { TabContext, TabRegistration } from '../../../sites/types.ts';
 
 const LEVELS: LogLevel[] = ['debug', 'info', 'warn', 'error'];
 
-/** 复制全文。共用 `copyText()`：GM_setClipboard → execCommand → 剪贴板 API 三条路依次退。 */
-async function copyAll(): Promise<void> {
-  await copyText(dump());
+async function copyAll({ host }: TabContext): Promise<void> {
+  const text = dump();
+  if (!text) {
+    host.toast('当前没有可复制的日志', 'info');
+    return;
+  }
+  const result = await copyText(text);
+  if (result.ok) host.toast('已复制当前等级下的日志', 'success');
+  else host.toast(`复制日志失败：${result.detail}`, 'error');
 }
 
 const tabCss = `
@@ -44,7 +49,7 @@ const tabCss = `
 .sztb-log-empty { padding: 20px 8px; text-align: center; color: var(--sztb-text-dim); font-size: 12.5px; }
 `;
 
-function renderTab(root: HTMLElement): () => void {
+function renderTab(root: HTMLElement, ctx: TabContext): () => void {
   const levelSelect = el('select', { class: 'sztb-input', style: { width: 'auto' } });
   for (const level of LEVELS) {
     const opt = el('option', { text: level, attrs: { value: level } });
@@ -74,7 +79,7 @@ function renderTab(root: HTMLElement): () => void {
     attrs: { type: 'button' },
     on: {
       click: () => {
-        void copyAll();
+        void copyAll(ctx);
       },
     },
   });
@@ -127,19 +132,6 @@ function renderTab(root: HTMLElement): () => void {
     else pre.scrollTop = Math.min(lastTop, pre.scrollHeight);
   }
 
-  /**
-   * 隐藏的标签页是 `display:none`，尺寸为 0。尺寸从 0 变回非 0 就是「重新可见」，
-   * 这时补一次恢复 —— 光靠新日志触发滚到底是不够的：日志停了以后切回来，
-   * 元素还停在顶部（这正是用户 m01302 报的现象）。
-   */
-  const sizeObserver = new ResizeObserver(() => {
-    const nowVisible = pre.clientHeight > 0;
-    if (nowVisible === visible) return;
-    visible = nowVisible;
-    if (nowVisible) restoreScroll();
-  });
-  sizeObserver.observe(pre);
-
   function line(entry: LogEntry): HTMLElement {
     return el('div', {
       class: 'sztb-log-line',
@@ -165,29 +157,66 @@ function renderTab(root: HTMLElement): () => void {
         : `当前没有等级 ≥ ${getLevel()} 的日志（缓冲里另有 ${buffered} 条被过滤掉了）。`;
   }
 
-  function repaint(): void {
-    // 重绘前先记录用户是否停在底部 —— 切等级 / 清空都走这里，
-    // 只有本来就在底部才滚下去，否则会把正在翻历史的用户拽走。
-    const stick = autoScroll || atBottom();
-    clear(pre);
-    for (const entry of entries()) pre.appendChild(line(entry));
-    syncEmptyHint();
-    if (stick) scrollToBottom();
-    autoScroll = stick;
+  // 可见行按 seq 递增。等级不变时，缓冲只会从头部淘汰、从尾部追加。
+  let cursor = 0;
+  function syncRows(): boolean {
+    const batch = readSince(cursor);
+    cursor = batch.cursor;
+    let changed = false;
+    while (pre.firstElementChild && Number(pre.firstElementChild.getAttribute('data-seq')) < batch.firstSeq) {
+      changed = true;
+      pre.firstElementChild.remove();
+    }
+    if (batch.rows.length) {
+      const fragment = document.createDocumentFragment();
+      for (const entry of batch.rows) fragment.appendChild(line(entry));
+      pre.appendChild(fragment);
+      changed = true;
+    }
+    if (changed || !pre.childElementCount) syncEmptyHint();
+    return changed;
   }
 
-  repaint();
-  const off = subscribe((entry) => {
-    const first = pre.firstElementChild as HTMLElement | null;
-    const evicted = first !== null && Number(first.dataset['seq']) <= entry.seq - rawCount();
-    if (evicted) first.remove();
-    const shown = passesLevel(entry.level);
-    if (shown) pre.appendChild(line(entry));
-    if (evicted || shown || pre.childElementCount === 0) syncEmptyHint();
-    if ((evicted || shown) && visible && autoScroll) scrollToBottom();
+  let frame: number | null = null;
+  function cancelPending(): void {
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
+  }
+
+  function repaint(): void {
+    cancelPending();
+    const stick = autoScroll || atBottom();
+    cursor = 0;
+    clear(pre);
+    syncRows();
+    autoScroll = stick || !pre.childElementCount;
+    restoreScroll();
+  }
+
+  // 空列表会隐藏 pre，观察外层才能在首次打开空日志页时开始接收更新。
+  const sizeObserver = new ResizeObserver(() => {
+    const nowVisible = wrap.clientHeight > 0;
+    if (nowVisible === visible) return;
+    visible = nowVisible;
+    cancelPending();
+    if (visible) {
+      syncRows();
+      restoreScroll();
+    }
+  });
+  sizeObserver.observe(wrap);
+
+  // 隐藏时只保留核心缓冲。可见时每帧至多合并一次，避免逐条强制布局。
+  const off = subscribe(() => {
+    if (!visible || frame !== null) return;
+    frame = requestAnimationFrame(() => {
+      frame = null;
+      if (syncRows() && autoScroll) scrollToBottom();
+    });
   });
 
   return () => {
+    cancelPending();
     sizeObserver.disconnect();
     off();
   };
@@ -198,7 +227,5 @@ export const logTab: TabRegistration = {
   title: '日志',
   order: 90,
   css: tabCss,
-  mount(root) {
-    return renderTab(root);
-  },
+  mount: renderTab,
 };

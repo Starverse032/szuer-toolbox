@@ -79,12 +79,18 @@ export function passesLevel(level: LogLevel): boolean {
 
 /** 取当前缓冲快照（浅拷贝，调用方随便改）。**已按当前等级过滤。** */
 export function entries(): LogEntry[] {
+  return readSince(0).rows;
+}
+
+/** 按原始序号增量读取。被过滤的日志也会推进游标并淘汰旧行，切换等级时从 0 重读。 */
+export function readSince(cursor: number) {
+  const firstSeq = seq - buffer.length + 1;
   const visible: LogEntry[] = [];
-  for (let i = 0; i < buffer.length; i += 1) {
+  for (let i = Math.max(0, cursor + 1 - firstSeq); i < buffer.length; i += 1) {
     const entry = buffer[(oldest + i) % CAPACITY]!;
     if (passesLevel(entry.level)) visible.push(entry);
   }
-  return visible;
+  return { rows: visible, firstSeq, cursor: seq };
 }
 
 /** 缓冲里的原始条数（含被等级过滤掉的），供空态文案显示真实的数量 */

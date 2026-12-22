@@ -137,7 +137,7 @@ function main() {
   }
 
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
-  const version = process.env.SZB_VERSION ?? pkg.version;
+  const version = process.env.SZB_VERSION ?? pkg.userscriptVersion ?? pkg.version;
   const buildTime = new Date().toISOString();
   const buildNo = nextBuildNo();
   const exe = resolveEsbuildExe();

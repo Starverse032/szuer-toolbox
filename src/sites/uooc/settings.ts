@@ -256,6 +256,18 @@ export function referenceCourseId(page: Pick<Location, 'pathname' | 'hash'> | un
   return courseIdFromLocation(page.pathname, page.hash);
 }
 
+/** 只解析优课学习页链接，不请求链接，也不把试卷编号当作课程编号。 */
+export function referenceCourseFromUrl(value: string): string | null {
+  try {
+    const url = new URL(value.trim());
+    if (!/^https?:$/.test(url.protocol) || !/(^|\.)uooc\.net\.cn$/.test(url.hostname) ||
+        url.username || url.password || url.port) return null;
+    return referenceCourseId(url);
+  } catch {
+    return null;
+  }
+}
+
 export const COURSE_REFERENCE_LIFETIME_MS = 180 * 24 * 60 * 60 * 1000;
 const REFERENCE_TEXT = 'uooc:reference-text:';
 const REFERENCE_FILE = 'uooc:reference-file:';

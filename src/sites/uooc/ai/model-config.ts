@@ -17,12 +17,13 @@ import {
   DEEPSEEK_FLASH, DEEPSEEK_MAX_LOCAL_INPUT, DEEPSEEK_MAX_OUTPUT, DEEPSEEK_ORIGIN, DEEPSEEK_PRO,
   deepSeekFileExpired, deepSeekModel, deepSeekOptions, isDeepSeekEndpoint, THINKING_MODES,
 } from './deepseek.ts';
+import { fetchExamCourse } from './paper.ts';
 import { mountDeepSeekTools } from './deepseek-tools-panel.ts';
 import { deleteDeepSeekFile } from './deepseek-tools.ts';
 import { cleanExpiredReferences } from './reference-cleanup.ts';
 import {
   activeAiProfile, aiConfig, aiProfiles, aiProfileSecret, exportAiProfiles,
-  courseReferenceFile, courseReferenceText, courseReferenceTextExpiry, referenceCourseId, removeAiProfile,
+  courseReferenceFile, courseReferenceText, courseReferenceTextExpiry, referenceCourseId, referenceCourseFromUrl, removeAiProfile,
   removeReferenceFileBindings, saveAiProfile, selectAiProfile, setCourseReferenceFile, setCourseReferenceText, trackReferenceFile,
 } from '../settings.ts';
 import type { AiProfile } from '../settings.ts';
@@ -97,6 +98,19 @@ function hint(text = '', live = false): HTMLDivElement {
   return el('div', { class: 'sztb-field-desc', text, attrs: live ? { role: 'status' } : {} });
 }
 
+/** 试卷链接只用于匹配当前页，不能直接作为课程 ID 或请求地址。 */
+export function currentExamId(value: string, page: Pick<Location, 'origin' | 'pathname'>): string | null {
+  const tid = /^\/home\/exam\/(\d+)\/?$/.exec(page.pathname)?.[1];
+  if (!tid) return null;
+  try {
+    const url = new URL(value.trim());
+    return url.origin === page.origin && !url.username && !url.password &&
+      url.pathname.replace(/\/$/, '') === `/home/exam/${tid}` ? tid : null;
+  } catch {
+    return null;
+  }
+}
+
 export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void {
   let profile = activeAiProfile();
   let creating = false;
@@ -110,7 +124,22 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
   let test: AbortController | undefined;
   let hideKeyTimer: number | undefined;
   let disposed = false;
-  let courseId = referenceCourseId();
+  const courseLink = input('course-link', 'url', { placeholder: '粘贴当前试卷或课程学习页链接', autocomplete: 'off' });
+  const identify = button('识别当前课程', () => {
+    courseLink.value = location.origin + location.pathname;
+    onCourseInput();
+  });
+  const courseLinkField = field('目标课程', courseLink, identify);
+  let lookup: AbortController | undefined;
+  let resolved: { id: string; name: string } | null = null;
+  const courseTarget = hint('', true);
+  let linkPage = location.href;
+  const isExamPage = () => /^\/home\/exam\/\d+\/?$/.test(location.pathname);
+  function targetCourseId(): string | null {
+    return isExamPage() && location.href === linkPage
+      ? resolved?.id ?? referenceCourseFromUrl(courseLink.value) : referenceCourseId();
+  }
+  let courseId = targetCourseId();
   let deletingFile = false;
 
   const profileSelect = el('select', { class: 'sztb-select', attrs: { id: 'sztb-ai-profile' } });
@@ -138,7 +167,7 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
   const maxTokensStepper = attachStepper(maxTokens);
   const inputLimitStepper = attachStepper(inputLimit);
   const context = el('textarea', {
-    class: 'sztb-input', attrs: { id: 'sztb-ai-context', rows: 4, maxlength: DEEPSEEK_MAX_LOCAL_INPUT },
+    class: 'sztb-input', attrs: { id: 'sztb-ai-context', placeholder: '粘贴正文，文件名或路径不会导入文档', rows: 4, maxlength: DEEPSEEK_MAX_LOCAL_INPUT },
   });
   const courseText = el('textarea', {
     class: 'sztb-input', attrs: { id: 'sztb-ai-course-text', rows: 4, maxlength: DEEPSEEK_MAX_LOCAL_INPUT },
@@ -151,7 +180,7 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     courseText,
     el('div', { class: 'sztb-toolbar' },
       button('保存课程资料', () => {
-        if (courseId === null || courseId !== referenceCourseId() || !isDeepSeekEndpoint(baseUrl.value)) return;
+        if (courseId === null || courseId !== targetCourseId() || !isDeepSeekEndpoint(baseUrl.value)) return;
         try {
           setCourseReferenceText(courseId, courseText.value);
           updatePreview();
@@ -182,7 +211,7 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
   const fileHint = hint();
   const fileStatus = hint('', true);
   const removeFile = button('解除课程绑定', () => {
-    if (courseId === null || courseId !== referenceCourseId()) return;
+    if (courseId === null || courseId !== targetCourseId()) return;
     try {
       setCourseReferenceFile(courseId);
       updatePreview();
@@ -192,7 +221,7 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     }
   });
   const deleteFile = button('删除云端文件', () => {
-    if (deletingFile || courseId === null || courseId !== referenceCourseId()) return;
+    if (deletingFile || courseId === null || courseId !== targetCourseId()) return;
     const targetCourse = courseId;
     const file = courseReferenceFile(targetCourse);
     if (file === undefined || !isDeepSeekEndpoint(baseUrl.value)) return;
@@ -211,7 +240,7 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
           confirmText: '永久删除',
           danger: true,
         });
-        if (!confirmed || disposed || targetCourse !== referenceCourseId() ||
+        if (!confirmed || disposed || targetCourse !== targetCourseId() ||
           courseReferenceFile(targetCourse)?.id !== file.id ||
           !isDeepSeekEndpoint(baseUrl.value) || key !== draftKey({ ...profile, baseUrl: baseUrl.value.trim() })) return;
         fileStatus.textContent = '正在删除云端文件…';
@@ -233,8 +262,10 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     })();
   });
   const uploadFile = button('上传作答参考文件', () => {
-    if (courseId !== null && courseId === referenceCourseId()) tools.openUpload();
+    if (courseId !== null && courseId === targetCourseId()) tools.openUpload();
   });
+  const fileActions = el('div', { class: 'sztb-toolbar' }, uploadFile, removeFile, deleteFile);
+  const contextHint = hint('', true);
   const advanced = el('details', { class: 'sztb-field' },
     el('summary', { text: 'DeepSeek 思考与上下文' }),
     field('思考强度', thinking),
@@ -244,13 +275,15 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     field('最大输出 Token', maxTokensStepper),
     field('文本输入上限（字符）', inputLimitStepper),
     el('div', { class: 'sztb-field-label', text: '作答参考文件' }),
+    courseLinkField,
+    courseTarget,
     fileHint,
-    el('div', { class: 'sztb-toolbar' }, uploadFile, removeFile, deleteFile),
+    fileActions,
     fileStatus,
     courseTextField,
-    el('label', { class: 'sztb-field-label', text: '作答参考资料', attrs: { for: context.id } }),
+    el('label', { class: 'sztb-field-label', text: '作答参考资料（纯文本）', attrs: { for: context.id } }),
     context,
-    hint('作答参考资料随模型方案使用。想按课提供文字，请使用上方「课程文字资料」。'),
+    contextHint,
   );
   const endpointHint = hint();
   endpointHint.id = 'sztb-ai-endpoint-hint';
@@ -277,7 +310,7 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     },
     (file) => {
       if (deletingFile) return '请等待云端文件删除完成';
-      if (courseId === null || courseId !== referenceCourseId()) return '请先打开对应课程的学习页，再上传并绑定文件';
+      if (courseId === null || courseId !== targetCourseId()) return '请先确认目标课程，再上传并绑定文件';
       if (!isDeepSeekEndpoint(baseUrl.value) || deepSeekModel(model.value.trim()) !== DEEPSEEK_FLASH) {
         return '请将模型设为 deepseek-flash 后绑定文件';
       }
@@ -332,11 +365,26 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     const referenceFile = courseReferenceFile(courseId);
     const textExpiry = courseReferenceTextExpiry(courseId);
     courseTextExpiry.textContent = textExpiry === undefined ? '' : `到期日期：${new Date(textExpiry).toLocaleDateString()}`;
+    courseLinkField.hidden = !isExamPage();
+    courseTarget.style.display = isExamPage() ? '' : 'none';
+    identify.disabled = lookup !== undefined || deletingFile;
+    courseTarget.textContent = lookup ? '正在向优课查询所属课程…'
+      : courseId !== null ? `目标课程：${resolved?.name || ''}（ID ${courseId}）。绑定将替换该课原有文件引用。`
+      : currentExamId(courseLink.value, location) ? '优课未返回匹配的课程，请重试或粘贴课程学习页链接。'
+      : courseLink.value.trim() ? '请使用当前试卷或课程学习页的完整网址。'
+      : '可直接识别当前课程，无需填写链接。也可以粘贴课程学习页网址。';
+    fileActions.style.display = courseId === null ? 'none' : '';
+    contextHint.textContent = /^[^\r\n]+\.(?:pdf|docx?|pptx?)$/i.test(context.value.trim())
+      ? '这里只输入了文字，未读取文档内容。请使用上方的文件上传功能。'
+      : '这里的文字随模型方案跨课程使用。' + (courseId === null ? '' : '仅供本课使用的内容请填入「课程文字资料」。');
     uploadFile.disabled = deletingFile || !flash || courseId === null;
     removeFile.hidden = referenceFile === undefined;
     deleteFile.hidden = referenceFile === undefined;
     removeFile.disabled = deleteFile.disabled = deletingFile;
-    fileHint.textContent = courseId === null ? '请打开对应课程的学习页绑定文件。'
+    fileHint.textContent = courseId === null
+      ? isExamPage() ? ''
+        : '请在对应课程的学习页管理文件。'
+      : !flash && referenceFile === undefined ? '上传文件需要 DeepSeek Flash，当前模型不支持。'
       : referenceFile === undefined ? '当前课程尚未绑定文件。可上传 PDF、Word 或 PPT。'
         : deepSeekFileExpired(referenceFile) ? `${referenceFile.name} 已过期，请重新上传或移除。`
           : `${referenceFile.name} · 已绑定当前课程${flash ? '' : '，切换至 DeepSeek Flash 后启用'}` +
@@ -630,9 +678,45 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     tools.node,
   ));
   load(profile);
+  function resetLookup(): void {
+    lookup?.abort();
+    lookup = undefined;
+    resolved = null;
+  }
+
+  function onCourseInput(): void {
+    resetLookup();
+    linkPage = location.href;
+    const tid = currentExamId(courseLink.value, location);
+    if (!tid) {
+      updateCourse();
+      return;
+    }
+    const controller = new AbortController();
+    lookup = controller;
+    updateCourse();
+    void fetchExamCourse(tid, controller.signal).then(course => {
+      if (lookup === controller && linkPage === location.href) resolved = course;
+    }).catch(error => {
+      if (!controller.signal.aborted) fileStatus.textContent = String(error);
+    }).finally(() => {
+      if (lookup !== controller) return;
+      lookup = undefined;
+      updateCourse();
+    });
+  }
+
   function updateCourse(): void {
-    const next = referenceCourseId();
-    if (next === courseId) return;
+    if (linkPage !== location.href) {
+      resetLookup();
+      courseLink.value = '';
+      linkPage = location.href;
+    }
+    const next = targetCourseId();
+    if (next === courseId) {
+      updatePreview();
+      return;
+    }
     courseId = next;
     courseText.value = courseReferenceText(next);
     courseTextStatus.textContent = '';
@@ -640,6 +724,7 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     tools.reset();
     updatePreview();
   }
+  courseLink.addEventListener('input', onCourseInput);
   window.addEventListener('hashchange', updateCourse);
   window.addEventListener('popstate', updateCourse);
   const stopProfileViews = subscribeAiProfileViews(() => {
@@ -652,6 +737,7 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
 
   return () => {
     disposed = true;
+    resetLookup();
     editorDirty = false;
     stopProfileViews();
     window.removeEventListener('hashchange', updateCourse);

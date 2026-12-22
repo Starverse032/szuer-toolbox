@@ -4,7 +4,7 @@ import { chatDetailed, chatUrl, LlmError, prepareLlmPrompt, testConnection } fro
 import { deleteDeepSeekFile, runDeepSeekTool } from '../../src/sites/uooc/ai/deepseek-tools.ts';
 import { COURSE_REFERENCE_LIFETIME_MS, courseReferenceFile, courseReferenceText, expiredReferenceFiles,
   removeReferenceFileBindings, setCourseReferenceText, trackReferenceFile } from '../../src/sites/uooc/settings.ts';
-import { aiConfig, aiProfileSecret, aiProfiles, exportAiProfiles, referenceCourseId, removeAiProfile, saveAiProfile, selectAiProfile, setCourseReferenceFile } from '../../src/sites/uooc/settings.ts';
+import { aiConfig, aiProfileSecret, aiProfiles, exportAiProfiles, referenceCourseId, referenceCourseFromUrl, removeAiProfile, saveAiProfile, selectAiProfile, setCourseReferenceFile } from '../../src/sites/uooc/settings.ts';
 
 describe('UOOC 模型方案', () => {
   it('保留查询参数，拒绝含认证信息的接口地址', () => {
@@ -124,6 +124,8 @@ describe('DeepSeek 官方 API', () => {
       const second = referenceCourseId({ pathname: '/home/learn/new/2', hash: '#/1/11/12/13/section' });
       assertEqual(first, '1');
       assertEqual(second, '2');
+      // 试卷编号不是课程编号，即使带有学习页的 hash 也不能误绑。
+      assertEqual(referenceCourseId({ pathname: '/home/exam/12345', hash: '#/1/11' }), null);
       assertEqual(referenceCourseId({ pathname: '/user/login', hash: '#/1/11' }), null);
       assertEqual(aiConfig(first)?.deepSeek?.referenceFile, undefined);
       setCourseReferenceFile('1', { id: 'file-api-first', name: '第一门课.pdf' });
@@ -367,6 +369,18 @@ describe('UOOC 模型连接诊断', () => {
       assertEqual(result.usage?.totalTokens, 12);
     } finally {
       globals['GM_xmlhttpRequest'] = previous;
+    }
+  });
+});
+
+describe('优课学习页链接', () => {
+  it('支持新旧学习页并排除非课程网址', () => {
+    assertEqual(referenceCourseFromUrl(' https://www.uooc.net.cn/home/learn/index#/123/11 '), '123');
+    assertEqual(referenceCourseFromUrl('https://www.uooc.net.cn/home/learn/new/456#/123/11'), '456');
+    for (const link of ['123', 'https://www.uooc.net.cn/home/exam/123',
+      'https://fakeuooc.net.cn/home/learn/new/123', 'https://uooc.net.cn.example.org/home/learn/new/123',
+      'https://www.uooc.net.cn/home/learn/index', 'file://uooc.net.cn/home/learn/new/123']) {
+      assertEqual(referenceCourseFromUrl(link), null);
     }
   });
 });

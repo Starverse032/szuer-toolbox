@@ -4,7 +4,7 @@
  */
 import { assertDeepEqual, describe, it } from '../harness.ts';
 import {
-  AI_MODEL_CONFIG_ANCHOR, INVALID_MODEL_CONFIG_MESSAGE,
+  currentExamId, AI_MODEL_CONFIG_ANCHOR, INVALID_MODEL_CONFIG_MESSAGE,
   revealInvalidModelConfig, subscribeAiProfileViews, syncAiProfileViews,
 } from '../../src/sites/uooc/ai/model-config.ts';
 import type { PanelApi } from '../../src/sites/types.ts';
@@ -65,5 +65,18 @@ describe('uooc/ai · 模型配置失效提醒', () => {
     offB();
     syncAiProfileViews();
     if (a !== 1 || b !== 2) throw new Error(`订阅次数不对：a=${String(a)} b=${String(b)}`);
+  });
+});
+
+describe('当前试卷链接识别', () => {
+  it('仅解析同源且编号匹配的试卷，不将其他链接作为查询目标', () => {
+    const page = { origin: 'https://www.uooc.net.cn', pathname: '/home/exam/123' };
+    const url = page.origin + page.pathname;
+    assertDeepEqual(currentExamId(url, page), '123');
+    assertDeepEqual(currentExamId(url + '/?x=1#info', page), '123');
+    for (const link of ['', '123', url + '4', url + '/more', 'https://example.org/home/exam/123']) {
+      assertDeepEqual(currentExamId(link, page), null);
+    }
+    assertDeepEqual(currentExamId(url, { ...page, pathname: '/home/learn/new/123' }), null);
   });
 });

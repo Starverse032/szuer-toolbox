@@ -171,6 +171,7 @@ export function mountDeepSeekTools(
         select.value = 'upload';
         select.dispatchEvent(new Event('change'));
         file.focus();
+        file.click();
       }
     },
   };

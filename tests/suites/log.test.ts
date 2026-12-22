@@ -14,6 +14,7 @@ import {
   safeStringify,
   dump,
   rawCount,
+  readSince,
   passesLevel,
 } from '../../src/common/core/log.ts';
 
@@ -181,5 +182,40 @@ describe('common/core/log —— 序列化安全', () => {
     scoped('t').info('b');
     const text = dump();
     assertEqual(text.split('\n').length, 2);
+  });
+});
+
+describe('common/core/log —— 增量读取', () => {
+  it('过滤掉的新日志也会推进游标并淘汰旧行', () => {
+    clear();
+    setLevel('info');
+    const log = scoped('batch');
+    log.info('old');
+    const start = readSince(0);
+    for (let i = 0; i < 500; i++) log.debug('hidden');
+    const next = readSince(start.cursor);
+    assertEqual(next.rows.length, 0);
+    assertEqual(next.firstSeq, start.cursor + 1);
+    assertEqual(next.cursor, start.cursor + 500);
+    log.info('new');
+    assertEqual(readSince(next.cursor).rows.map(e => e.message).join(), 'new');
+  });
+
+  it('跨多轮覆盖只读最近 500 条，清空后旧游标仍能续读', () => {
+    clear();
+    setLevel('info');
+    const log = scoped('batch');
+    const start = readSince(0);
+    for (let i = 0; i < 1200; i++) log.info(String(i));
+    const next = readSince(start.cursor);
+    assertEqual(next.rows.length, 500);
+    assertEqual(next.rows[0]?.message, '700');
+    assertEqual(next.rows[499]?.message, '1199');
+    assertEqual(readSince(next.cursor).rows.length, 0);
+    clear();
+    assertEqual(readSince(next.cursor).firstSeq, next.cursor + 1);
+    log.warn('after');
+    assertEqual(readSince(next.cursor).rows[0]?.message, 'after');
+    clear();
   });
 });

@@ -2,7 +2,7 @@
 // @name         深大人工具箱
 // @name:en      SZUer Toolbox
 // @namespace    https://github.com/emo-bird/szuer-toolbox
-// @version      1.2.22.1
+// @version      1.2.22.2
 // @description  深大校园站工具箱：UOOC 课程助手 + 本科选课助手。完全自研 UI，无外部运行时依赖。
 // @description:en  Toolbox for SZU campus sites: UOOC course helper + undergraduate course-selection helper.
 // @author       一门鸽鸽 (emo_bird) & DeepSeek
@@ -47,7 +47,7 @@
  * ============================================================================
  */
 
-/* 构建信息：2026-12-22T14:12:59.221Z（构建号 13） */
+/* 构建信息：2026-12-22T14:35:51.126Z（构建号 16） */
 
 "use strict";
 (() => {
@@ -2911,6 +2911,7 @@ ${options.desc ?? ""}
   }
 
   // src/sites/uooc/ai/llm.ts
+  var LOCAL_BRIDGE = "http://127.0.0.1:18761/v1";
   function validateLlmEndpoint(baseUrl) {
     const value = baseUrl.trim();
     if (value === "") return { issue: "请填写接口地址" };
@@ -3050,6 +3051,13 @@ ${prompt}` : prompt);
     const endpoint = validateLlmEndpoint(cfg.baseUrl);
     if (endpoint.issue !== void 0) throw new LlmError("config", endpoint.issue);
     if (cfg.model.trim() === "") throw new LlmError("config", "请填写模型 ID");
+    const local = endpoint.url === LOCAL_BRIDGE + "/chat/completions";
+    if (cfg.apiKey.trim().startsWith("szu-local-") && !local) {
+      throw new LlmError("config", "本地配对令牌只能用于本机桥接地址");
+    }
+    if (local && !/^szu-local-[a-f0-9]{64}$/.test(cfg.apiKey.trim())) {
+      throw new LlmError("config", "请在 API Key 栏填写启动窗口中的本地配对令牌");
+    }
     const official = isDeepSeekEndpoint(endpoint.url);
     const rawModel = cfg.model.trim();
     const model = official ? deepSeekModel(rawModel) : rawModel;
@@ -3064,6 +3072,9 @@ ${prompt}` : prompt);
     const headers2 = { "Content-Type": "application/json" };
     if (cfg.apiKey.trim() !== "") headers2["Authorization"] = `Bearer ${cfg.apiKey.trim()}`;
     const images = cfg.vision === true ? (options?.images ?? []).filter((url) => url.length <= MAX_IMAGE_DATA_URL_LENGTH && /^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/]+={0,2}$/i.test(url)).slice(0, 4) : [];
+    if (local && options?.images?.length && (rawModel !== "codex" || images.length !== options.images.length)) {
+      throw new LlmError("config", "本地图片输入需要选择 Codex 并启用题图，最多 4 张，每张不超过 512 KiB");
+    }
     const input2 = images.length === 0 && fileId === void 0 ? prompt : [
       ...fileId === void 0 ? [] : [{ type: "file", file_id: fileId }],
       { type: "text", text: prompt },
@@ -3075,7 +3086,7 @@ ${prompt}` : prompt);
         url: endpoint.url,
         method: "POST",
         channel: "gm",
-        rejectRedirects: official,
+        rejectRedirects: official || local,
         headers: headers2,
         data: {
           model,
@@ -3094,10 +3105,13 @@ ${prompt}` : prompt);
       if (err instanceof Error && err.message.startsWith("GM_xmlhttpRequest 不可用")) {
         throw new LlmError("config", "脚本管理器未提供跨域请求权限，请检查脚本安装和授权");
       }
+      if (local) throw new LlmError("network", "无法连接本地服务，请先运行 start-bridge.cmd");
       throw new LlmError("network", "无法连接模型接口，请检查网络、接口地址及脚本管理器的连接权限");
     }
     if (res.status === 0) throw new LlmError("network", "接口连接未完成，请检查网络及脚本管理器的连接权限");
     if (res.status < 200 || res.status >= 300) {
+      if (local && res.status === 401) throw new LlmError("config", "本地配对令牌不匹配，请从启动窗口重新复制");
+      if (local && res.status === 502) throw new LlmError("config", "本地 CLI 调用失败，请检查安装、登录和启动窗口提示");
       const failure = statusError(res.status, res.text, res.retryAfter);
       if (fileId && (failure.category === "not-found" || failure.category === "request")) {
         throw new LlmError(failure.category, "DeepSeek 拒绝了带参考文件的请求，请检查文件是否过期、是否属于当前账号或是否超出模型上下文", res.status);
@@ -4586,7 +4600,12 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       tools.node.hidden = !official;
       search.disabled = readUrl.disabled = official && !flash;
       thinking.disabled = official && !flash && selected !== DEEPSEEK_PRO;
-      vision.disabled = official && selected === DEEPSEEK_PRO;
+      const local = endpoint.url === LOCAL_BRIDGE + "/chat/completions";
+      vision.disabled = official && selected === DEEPSEEK_PRO || local && raw !== "codex";
+      if (local) {
+        keyHint.textContent = "填写 start-bridge.cmd 窗口显示的本地配对令牌，无需提供平台 API Key。";
+        endpointHint.textContent = raw === "codex" ? "Codex CLI · 可勾选题图，最多 4 张，每张 512 KiB。内容将发送给所选云端模型。" : "Antigravity CLI · 仅支持文字。内容将发送给所选云端模型。";
+      }
       const referenceFile = courseReferenceFile(courseId);
       const textExpiry = courseReferenceTextExpiry(courseId);
       courseTextExpiry.textContent = textExpiry === void 0 ? "" : `到期日期：${new Date(textExpiry).toLocaleDateString()}`;
@@ -4647,6 +4666,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     }
     function markDirty(event) {
       cancelTest();
+      if (event?.target === baseUrl && apiKey.value.trim().startsWith("szu-local-")) apiKey.value = "";
       if (event?.target === baseUrl || event?.target === apiKey) tools.reset();
       if (event?.target !== apiKey || apiKey.type !== "text") concealKey();
       setDirty(true);
@@ -4658,6 +4678,10 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       if (endpoint.url === void 0) {
         status.textContent = endpoint.issue;
         baseUrl.focus();
+        return null;
+      }
+      if (apiKey.value.trim().startsWith("szu-local-") && endpoint.url !== LOCAL_BRIDGE + "/chat/completions") {
+        status.textContent = "本地配对令牌只能用于本机桥接地址。";
         return null;
       }
       if (name.value.trim() === "" || model.value.trim() === "") {
@@ -4815,6 +4839,30 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       tools.reset();
       status.textContent = "已填入官方接口和 Flash 模型。填写 API Key 后保存。";
     });
+    function localPreset(id, label) {
+      return button(label, () => {
+        if (!creating) {
+          if (dirty) {
+            status.textContent = "请先保存或取消当前修改。";
+            return;
+          }
+          newBtn.click();
+        }
+        if (baseUrl.value !== LOCAL_BRIDGE) apiKey.value = "";
+        name.value = label;
+        baseUrl.value = LOCAL_BRIDGE;
+        model.value = id;
+        format.value = "text";
+        vision.checked = false;
+        timeout.value = "180";
+        concurrency.value = "1";
+        syncStepper(timeout);
+        syncStepper(concurrency);
+        tools.reset();
+        markDirty();
+        status.textContent = "请运行 start-bridge.cmd，将本地配对令牌填入 API Key 栏，再测试连接并保存。";
+      });
+    }
     const testBtn = button("测试连接", () => {
       const draft = readDraft();
       if (draft === null) return;
@@ -4874,7 +4922,13 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       el("div", { class: "sztb-group-title", text: "模型配置" }),
       field("当前方案", profileSelect, el("div", { class: "sztb-toolbar" }, newBtn, deleteBtn, exportBtn)),
       field("方案名称", name),
-      field("接口地址", baseUrl, endpointHint, deepSeekPreset),
+      field(
+        "接口地址",
+        baseUrl,
+        endpointHint,
+        deepSeekPreset,
+        el("div", { class: "sztb-toolbar" }, localPreset("codex", "本地 Codex"), localPreset("antigravity", "本地 Antigravity"))
+      ),
       field("模型 ID", model),
       secretHost,
       el(
@@ -13633,9 +13687,9 @@ ${quiz2.message}` : "");
 
   // src/main.ts
   var log33 = scoped("main");
-  var VERSION = true ? "1.2.22.1" : "0.0.0-dev";
-  var BUILD_TIME = true ? "2026-12-22T14:12:59.221Z" : null;
-  var BUILD_NO = true ? 13 : null;
+  var VERSION = true ? "1.2.22.2" : "0.0.0-dev";
+  var BUILD_TIME = true ? "2026-12-22T14:35:51.126Z" : null;
+  var BUILD_NO = true ? 16 : null;
   var VERSION_LABEL = BUILD_NO === null ? `v${VERSION}` : `v${VERSION}#${BUILD_NO}`;
   function wireSites() {
     registerSites();

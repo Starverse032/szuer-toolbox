@@ -4,6 +4,8 @@ import { parseQuestionAnswer } from './parse.ts';
 import { MAX_IMAGE_DATA_URL_LENGTH } from './rich-input.ts';
 import { DEEPSEEK_FLASH, DEEPSEEK_PRO, deepSeekModel, deepSeekParams, isDeepSeekEndpoint, isDeepSeekFileId, type DeepSeekOptions } from './deepseek.ts';
 
+export const LOCAL_BRIDGE = 'http://127.0.0.1:18761/v1';
+
 export type LlmResponseFormat = 'text' | 'json';
 
 export interface LlmConfig {
@@ -185,6 +187,13 @@ export async function chatDetailed(
   const endpoint = validateLlmEndpoint(cfg.baseUrl);
   if (endpoint.issue !== undefined) throw new LlmError('config', endpoint.issue);
   if (cfg.model.trim() === '') throw new LlmError('config', '请填写模型 ID');
+  const local = endpoint.url === LOCAL_BRIDGE + '/chat/completions';
+  if (cfg.apiKey.trim().startsWith('szu-local-') && !local) {
+    throw new LlmError('config', '本地配对令牌只能用于本机桥接地址');
+  }
+  if (local && !/^szu-local-[a-f0-9]{64}$/.test(cfg.apiKey.trim())) {
+    throw new LlmError('config', '请在 API Key 栏填写启动窗口中的本地配对令牌');
+  }
   const official = isDeepSeekEndpoint(endpoint.url);
   const rawModel = cfg.model.trim();
   const model = official ? deepSeekModel(rawModel) : rawModel;
@@ -202,6 +211,9 @@ export async function chatDetailed(
   const images = cfg.vision === true
     ? (options?.images ?? []).filter((url) => url.length <= MAX_IMAGE_DATA_URL_LENGTH && /^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/]+={0,2}$/i.test(url)).slice(0, 4)
     : [];
+  if (local && options?.images?.length && (rawModel !== 'codex' || images.length !== options.images.length)) {
+    throw new LlmError('config', '本地图片输入需要选择 Codex 并启用题图，最多 4 张，每张不超过 512 KiB');
+  }
   const input = images.length === 0 && fileId === undefined ? prompt : [
     ...(fileId === undefined ? [] : [{ type: 'file', file_id: fileId }]),
     { type: 'text', text: prompt },
@@ -213,7 +225,7 @@ export async function chatDetailed(
       url: endpoint.url,
       method: 'POST',
       channel: 'gm',
-      rejectRedirects: official,
+      rejectRedirects: official || local,
       headers,
       data: {
         model,
@@ -232,10 +244,13 @@ export async function chatDetailed(
     if (err instanceof Error && err.message.startsWith('GM_xmlhttpRequest 不可用')) {
       throw new LlmError('config', '脚本管理器未提供跨域请求权限，请检查脚本安装和授权');
     }
+    if (local) throw new LlmError('network', '无法连接本地服务，请先运行 start-bridge.cmd');
     throw new LlmError('network', '无法连接模型接口，请检查网络、接口地址及脚本管理器的连接权限');
   }
   if (res.status === 0) throw new LlmError('network', '接口连接未完成，请检查网络及脚本管理器的连接权限');
   if (res.status < 200 || res.status >= 300) {
+    if (local && res.status === 401) throw new LlmError('config', '本地配对令牌不匹配，请从启动窗口重新复制');
+    if (local && res.status === 502) throw new LlmError('config', '本地 CLI 调用失败，请检查安装、登录和启动窗口提示');
     const failure = statusError(res.status, res.text, res.retryAfter);
     if (fileId && (failure.category === 'not-found' || failure.category === 'request')) {
       throw new LlmError(failure.category, 'DeepSeek 拒绝了带参考文件的请求，请检查文件是否过期、是否属于当前账号或是否超出模型上下文', res.status);

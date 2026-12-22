@@ -12,7 +12,7 @@ import { copyText } from '../../../common/utils/clipboard.ts';
 import { backendName } from '../../../common/core/storage.ts';
 import { attachStepper, syncStepper } from '../../../common/ui/widgets/stepper.ts';
 import type { PanelApi, TabContext } from '../../types.ts';
-import { testConnection, validateLlmEndpoint } from './llm.ts';
+import { LOCAL_BRIDGE, testConnection, validateLlmEndpoint } from './llm.ts';
 import {
   DEEPSEEK_FLASH, DEEPSEEK_MAX_LOCAL_INPUT, DEEPSEEK_MAX_OUTPUT, DEEPSEEK_ORIGIN, DEEPSEEK_PRO,
   deepSeekFileExpired, deepSeekModel, deepSeekOptions, isDeepSeekEndpoint, THINKING_MODES,
@@ -361,7 +361,14 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     tools.node.hidden = !official;
     search.disabled = readUrl.disabled = official && !flash;
     thinking.disabled = official && !flash && selected !== DEEPSEEK_PRO;
-    vision.disabled = official && selected === DEEPSEEK_PRO;
+    const local = endpoint.url === LOCAL_BRIDGE + '/chat/completions';
+    vision.disabled = (official && selected === DEEPSEEK_PRO) || (local && raw !== 'codex');
+    if (local) {
+      keyHint.textContent = '填写 start-bridge.cmd 窗口显示的本地配对令牌，无需提供平台 API Key。';
+      endpointHint.textContent = raw === 'codex'
+        ? 'Codex CLI · 可勾选题图，最多 4 张，每张 512 KiB。内容将发送给所选云端模型。'
+        : 'Antigravity CLI · 仅支持文字。内容将发送给所选云端模型。';
+    }
     const referenceFile = courseReferenceFile(courseId);
     const textExpiry = courseReferenceTextExpiry(courseId);
     courseTextExpiry.textContent = textExpiry === undefined ? '' : `到期日期：${new Date(textExpiry).toLocaleDateString()}`;
@@ -439,6 +446,7 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
 
   function markDirty(event?: Event): void {
     cancelTest();
+    if (event?.target === baseUrl && apiKey.value.trim().startsWith('szu-local-')) apiKey.value = '';
     if (event?.target === baseUrl || event?.target === apiKey) tools.reset();
     if (event?.target !== apiKey || apiKey.type !== 'text') concealKey();
     setDirty(true);
@@ -451,6 +459,10 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     if (endpoint.url === undefined) {
       status.textContent = endpoint.issue;
       baseUrl.focus();
+      return null;
+    }
+    if (apiKey.value.trim().startsWith('szu-local-') && endpoint.url !== LOCAL_BRIDGE + '/chat/completions') {
+      status.textContent = '本地配对令牌只能用于本机桥接地址。';
       return null;
     }
     if (name.value.trim() === '' || model.value.trim() === '') {
@@ -602,6 +614,30 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     tools.reset();
     status.textContent = '已填入官方接口和 Flash 模型。填写 API Key 后保存。';
   });
+  function localPreset(id: 'codex' | 'antigravity', label: string): HTMLButtonElement {
+    return button(label, () => {
+      if (!creating) {
+        if (dirty) {
+          status.textContent = '请先保存或取消当前修改。';
+          return;
+        }
+        newBtn.click();
+      }
+      if (baseUrl.value !== LOCAL_BRIDGE) apiKey.value = '';
+      name.value = label;
+      baseUrl.value = LOCAL_BRIDGE;
+      model.value = id;
+      format.value = 'text';
+      vision.checked = false;
+      timeout.value = '180';
+      concurrency.value = '1';
+      syncStepper(timeout);
+      syncStepper(concurrency);
+      tools.reset();
+      markDirty();
+      status.textContent = '请运行 start-bridge.cmd，将本地配对令牌填入 API Key 栏，再测试连接并保存。';
+    });
+  }
   const testBtn = button('测试连接', () => {
     const draft = readDraft();
     if (draft === null) return;
@@ -662,7 +698,8 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     el('div', { class: 'sztb-group-title', text: '模型配置' }),
     field('当前方案', profileSelect, el('div', { class: 'sztb-toolbar' }, newBtn, deleteBtn, exportBtn)),
     field('方案名称', name),
-    field('接口地址', baseUrl, endpointHint, deepSeekPreset),
+    field('接口地址', baseUrl, endpointHint, deepSeekPreset,
+      el('div', { class: 'sztb-toolbar' }, localPreset('codex', '本地 Codex'), localPreset('antigravity', '本地 Antigravity'))),
     field('模型 ID', model),
     secretHost,
     el('div', { class: 'sztb-field-row' },

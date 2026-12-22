@@ -9,6 +9,38 @@
 
 ---
 
+## 本地 CLI 接入 · v1.2.22.2
+
+本版提供「本地 Codex」和「本地 Antigravity」两个独立方案，直接启动官方 CLI，使用各自默认模型及登录状态。无需 Codex Enhanced 或 DeepSeek API Key。仅在允许使用 AI 的场景下使用。
+
+[下载本版完整源码和启动器](https://github.com/Starverse032/szuer-toolbox/archive/refs/heads/release-v1.2.22.2.zip) · [安装或更新油猴脚本](https://raw.githubusercontent.com/Starverse032/szuer-toolbox/release-v1.2.22.2/dist/szuer-toolbox.user.js)
+
+### 首次配置
+
+1. 安装 Node.js 24 或更新版本，并登录需要的 CLI。Windows 会尝试查找 Microsoft Store 版 Codex 和用户目录下的 `.gemini/bin/agy.exe`，也支持 PATH 上的可执行文件。自定义安装可设置环境变量 `SZU_CODEX` 或 `SZU_AGY` 指向可执行文件。
+2. 解压上面的源码包，打开包含 package.json 的文件夹，双击 `start-bridge.cmd`，保留启动窗口。其他平台在项目目录运行 `node tools/local-bridge.mjs`。服务无需安装 npm 依赖。
+3. 打开上方脚本链接。已有旧版时，核对名称为 SZUer Toolbox、版本为 1.2.22.2，再点「更新」。不要卸载旧脚本。若显示「重新安装」并警告重置设置，请取消。更新后重新打开优课页面。
+4. 进入「全局设置 → 模型配置」，点击「本地 Codex」或「本地 Antigravity」新建独立方案。把启动窗口显示的本地配对令牌填入 API Key 栏，点击「测试连接」，成功后保存。测试会消耗一次模型调用。可分别保存两个方案，之后在「AI 作答」切换。
+5. 图片默认关闭。Codex 方案勾选「允许将题目图片发送给支持图片输入的模型」后保存，可传递脚本已经读取的 PNG、JPEG、GIF 或 WebP，单次最多 4 张，每张最多 512 KiB。实际格式兼容性由模型决定。Antigravity 的流式接口仅接收文字。两者均不使用 DeepSeek 的云端文件 ID。
+
+### 已配对后的使用
+
+在「AI 作答」切换已保存的方案。启动器和脚本在同一台电脑运行即可，关闭浏览器不会停止独立启动的服务。无需每次重新配对，除非更换令牌。若已在后台运行，请勿重复启动。此版本不会自动注册开机启动。
+
+| 现象 | 处理方式 |
+| --- | --- |
+| 无法连接本地服务 | 检查启动器是否运行，地址应为 `http://127.0.0.1:18761/v1`。 |
+| 配对令牌不匹配 | 将本机当前令牌分别更新到两个本地方案，点击保存。 |
+| CLI 调用失败 | 检查所选 CLI 的安装及登录状态。模型 ID 使用 `codex` 或 `antigravity`。 |
+| 启动提示 EADDRINUSE | 端口已占用。确认已有服务是否正常，避免运行多个实例。 |
+
+### 运行与隐私
+
+- 本机只负责转发，输入仍会送到相应云端服务，可能计入账号额度或 CLI 历史。图片写入独立临时目录，调用结束后尝试清理。请勿发送敏感资料。
+- 服务只监听 `127.0.0.1:18761`，仅处理带配对令牌的单条用户消息。令牌保存在 Windows 的 `%LOCALAPPDATA%\.szuer-bridge\token`，其他平台默认在 `~/.szuer-bridge/token`。不要分享令牌或窗口截图。关闭服务后移走令牌文件，重新启动即可生成新令牌。
+- 每次请求启动独立进程。并发设为 1，脚本默认超时 180 秒，服务端 150 秒。关闭窗口或按 Ctrl+C 停止服务。下次使用重新打开启动器即可。
+- 如连接失败，请检查 CLI 登录、终端报错和端口占用。旧版 CLI 若不支持限制工具的参数，请更新 CLI。脚本仍保留上游更新地址，后续上游版本可能覆盖本地改动。
+
 ## v1.2.22.1 更新
 
 - 独立试卷页支持识别当前课程，识别失败时可手动指定学习页。
@@ -44,7 +76,7 @@
 
 ---
 
-## 安装与更新
+## 历史版本安装与更新（不含本地桥接）
 
 1. 在 Chrome、Edge 或 Firefox 中安装 Tampermonkey（篡改猴）或 Violentmonkey（暴力猴）。
 2. 打开 [安装深大人工具箱 v1.2.22.1](https://raw.githubusercontent.com/Starverse032/szuer-toolbox/release-v1.2.22.1/dist/szuer-toolbox.user.js)。已有 v1.2.22 的用户请选择「更新」。如果管理器提示重新安装会重置设置，请先取消并备份。

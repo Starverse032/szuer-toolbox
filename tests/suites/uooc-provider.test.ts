@@ -384,3 +384,23 @@ describe('优课学习页链接', () => {
     }
   });
 });
+
+describe('本地桥接请求', () => {
+  it('拒绝外发本机令牌、误用第三方密钥和不支持的图片', async () => {
+    const baseUrl = 'http://127.0.0.1:18761/v1';
+    const apiKey = 'szu-local-' + 'a'.repeat(64);
+    for (const cfg of [
+      { baseUrl: 'https://example.invalid/v1', model: 'codex', apiKey },
+      { baseUrl, model: 'codex', apiKey: 'other' },
+      { baseUrl, model: 'antigravity', apiKey },
+    ]) {
+      try {
+        await chatDetailed({ ...cfg, timeoutMs: 1000, vision: true }, 'test', undefined,
+          { images: ['data:image/png;base64,AAAA'] });
+        throw Error('应在发起请求前拒绝');
+      } catch (err) {
+        assert(err instanceof LlmError && err.category === 'config', '预期配置错误');
+      }
+    }
+  });
+});

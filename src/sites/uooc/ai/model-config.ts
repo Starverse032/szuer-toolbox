@@ -17,6 +17,7 @@ import {
   DEEPSEEK_FLASH, DEEPSEEK_MAX_LOCAL_INPUT, DEEPSEEK_MAX_OUTPUT, DEEPSEEK_ORIGIN, DEEPSEEK_PRO,
   deepSeekFileExpired, deepSeekModel, deepSeekOptions, isDeepSeekEndpoint, THINKING_MODES,
 } from './deepseek.ts';
+import { localControls } from './local-controls.ts';
 import { fetchExamCourse } from './paper.ts';
 import { mountDeepSeekTools } from './deepseek-tools-panel.ts';
 import { deleteDeepSeekFile } from './deepseek-tools.ts';
@@ -340,6 +341,9 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     return creating ? '' : aiProfileSecret(profile.id, profile.baseUrl);
   }
 
+  const modelField = field('模型 ID', model);
+  const localUi = localControls(model, () => apiKey.value.trim() || (removeKey ? '' : selectedKey()), markDirty);
+
   function updatePreview(): void {
     const endpoint = validateLlmEndpoint(baseUrl.value);
     endpointHint.textContent = endpoint.issue ?? `请求地址 ${endpoint.url}`;
@@ -362,10 +366,12 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     search.disabled = readUrl.disabled = official && !flash;
     thinking.disabled = official && !flash && selected !== DEEPSEEK_PRO;
     const local = endpoint.url === LOCAL_BRIDGE + '/chat/completions';
-    vision.disabled = (official && selected === DEEPSEEK_PRO) || (local && raw !== 'codex');
+    modelField.hidden = local;
+    const canSee = localUi.sync(local);
+    vision.disabled = (official && selected === DEEPSEEK_PRO) || (local && !canSee);
     if (local) {
-      keyHint.textContent = '填写 start-bridge.cmd 窗口显示的本地配对令牌，无需提供平台 API Key。';
-      endpointHint.textContent = raw === 'codex'
+      keyHint.textContent = '填写本地安装器或启动器显示的配对令牌，无需提供平台 API Key。';
+      endpointHint.textContent = raw.split(':')[0] === 'codex'
         ? 'Codex CLI · 可勾选题图，最多 4 张，每张 512 KiB。内容将发送给所选云端模型。'
         : 'Antigravity CLI · 仅支持文字。内容将发送给所选云端模型。';
     }
@@ -635,7 +641,7 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
       syncStepper(concurrency);
       tools.reset();
       markDirty();
-      status.textContent = '请运行 start-bridge.cmd，将本地配对令牌填入 API Key 栏，再测试连接并保存。';
+      status.textContent = '启用本地桥接后，在 API Key 栏填入配对令牌，读取模型并保存方案。';
     });
   }
   const testBtn = button('测试连接', () => {
@@ -646,11 +652,13 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     test = controller;
     testBtn.disabled = true;
     diagnostics.textContent = '正在发送自带样题测试接口…';
+    const started = performance.now();
     void testConnection({ ...draft, apiKey: draftKey(draft) }, controller.signal).then((result) => {
       if (test !== controller || disposed) return;
       test = undefined;
       testBtn.disabled = false;
-      diagnostics.textContent = result.detail;
+      diagnostics.textContent = result.detail + ' · ' + draft.model + ' · ' +
+        ((performance.now() - started) / 1000).toFixed(1) + ' 秒';
     });
   });
 
@@ -700,7 +708,8 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     field('方案名称', name),
     field('接口地址', baseUrl, endpointHint, deepSeekPreset,
       el('div', { class: 'sztb-toolbar' }, localPreset('codex', '本地 Codex'), localPreset('antigravity', '本地 Antigravity'))),
-    field('模型 ID', model),
+    modelField,
+    localUi.node,
     secretHost,
     el('div', { class: 'sztb-field-row' },
       field('单次超时（秒）', timeoutStepper),
@@ -774,6 +783,7 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
 
   return () => {
     disposed = true;
+    localUi.dispose();
     resetLookup();
     editorDirty = false;
     stopProfileViews();

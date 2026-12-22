@@ -211,7 +211,7 @@ export async function chatDetailed(
   const images = cfg.vision === true
     ? (options?.images ?? []).filter((url) => url.length <= MAX_IMAGE_DATA_URL_LENGTH && /^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/]+={0,2}$/i.test(url)).slice(0, 4)
     : [];
-  if (local && options?.images?.length && (rawModel !== 'codex' || images.length !== options.images.length)) {
+  if (local && options?.images?.length && (rawModel.split(':')[0] !== 'codex' || images.length !== options.images.length)) {
     throw new LlmError('config', '本地图片输入需要选择 Codex 并启用题图，最多 4 张，每张不超过 512 KiB');
   }
   const input = images.length === 0 && fileId === undefined ? prompt : [
@@ -244,7 +244,7 @@ export async function chatDetailed(
     if (err instanceof Error && err.message.startsWith('GM_xmlhttpRequest 不可用')) {
       throw new LlmError('config', '脚本管理器未提供跨域请求权限，请检查脚本安装和授权');
     }
-    if (local) throw new LlmError('network', '无法连接本地服务，请先运行 start-bridge.cmd');
+    if (local) throw new LlmError('network', '无法连接本地服务，请点击「启用本地桥接」并检查油猴本机访问授权');
     throw new LlmError('network', '无法连接模型接口，请检查网络、接口地址及脚本管理器的连接权限');
   }
   if (res.status === 0) throw new LlmError('network', '接口连接未完成，请检查网络及脚本管理器的连接权限');

@@ -1,10 +1,11 @@
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn, execFile, execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
 
 const host = '127.0.0.1';
@@ -12,7 +13,7 @@ const port = 18761;
 const maxBytes = 4 * 1024 * 1024;
 const timeout = 150000;
 
-function credential() {
+export function credential() {
   const dir = join(process.env.LOCALAPPDATA || homedir(), '.szuer-bridge');
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const file = join(dir, 'token');
@@ -38,9 +39,65 @@ function codexPath() {
   return 'codex';
 }
 
-export function command(model) {
+const slug = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,100}$/;
+const levels = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
+
+export function parseModels(provider, output) {
+  if (provider === 'codex') {
+    return JSON.parse(output).models.filter(m => m.visibility === 'list' && slug.test(m.slug))
+      .map(m => ({
+        id: m.slug, label: m.display_name || m.slug, vision: m.input_modalities?.includes('image') ?? false,
+        efforts: (m.supported_reasoning_levels || []).map(e => e.effort).filter(e => levels.includes(e)),
+      }));
+  }
+  const models = new Map();
+  for (const line of output.split(/\r?\n/)) {
+    const [id, name] = line.trim().split('\t');
+    if (!name || !slug.test(id)) continue;
+    const level = id.split('-').at(-1);
+    const variant = levels.includes(level) && name.toLowerCase().endsWith('(' + level + ')');
+    const base = variant ? id.slice(0, -level.length - 1) : id;
+    const row = models.get(base) || { id: base, label: variant ? name.replace(/\s*\([^()]+\)$/, '') : name, vision: false, efforts: [] };
+    if (variant) row.efforts.push(level);
+    models.set(base, row);
+  }
+  return [...models.values()];
+}
+
+const catalogs = new Map();
+async function catalog(provider) {
+  const cached = catalogs.get(provider);
+  if (cached && Date.now() < cached.until) return cached.pending;
+  const pending = (async () => {
+    const [exe] = command(provider);
+    const args = provider === 'codex' ? ['debug', 'models'] : ['models'];
+    const { stdout } = await promisify(execFile)(exe, args, {
+      windowsHide: true, timeout: 25000, maxBuffer: 12 * 1024 * 1024, cwd: tmpdir(),
+    });
+    const rows = parseModels(provider, stdout);
+    if (!rows.length) throw Error('empty catalog');
+    return rows;
+  })();
+  catalogs.set(provider, { pending, until: Date.now() + 60000 });
+  try { return await pending; }
+  catch (err) { catalogs.delete(provider); throw err; }
+}
+
+export function selection(provider, id, effort, rows) {
+  const row = rows.find(m => m.id === id);
+  if (!row || (effort && !row.efforts.includes(effort))) return null;
+  if (provider === 'antigravity' && row.efforts.length) {
+    if (!effort) return null;
+    return { id: id + '-' + effort, vision: false };
+  }
+  return { id, effort, vision: row.vision };
+}
+
+export function command(model, choice) {
+  const flags = choice ? ['--model', choice.id] : [];
+  if (choice?.effort) flags.push('-c', 'model_reasoning_effort="' + choice.effort + '"');
   if (model === 'codex') return [codexPath(), [
-    'exec', '--ignore-user-config', '--ignore-rules', '--ephemeral', '--skip-git-repo-check',
+    'exec', ...flags, '--ignore-user-config', '--ignore-rules', '--ephemeral', '--skip-git-repo-check',
     '--sandbox', 'read-only', '--no-subagents', '--disable', 'shell_tool', '--disable', 'plugins',
     '-c', 'web_search="disabled"', '-c', 'approval_policy="never"', '--color', 'never', '-',
   ]];
@@ -50,7 +107,7 @@ export function command(model) {
     deny: ['command(*)', 'read_file(*)', 'write_file(*)', 'read_url(*)', 'execute_url(*)', 'mcp(*)'],
   }};
   return [process.env.SZU_AGY || (existsSync(bundled) ? bundled : 'agy'), [
-    '--no-server', '--disable-slash-commands', '--settings', JSON.stringify(settings),
+    ...flags, '--no-server', '--disable-slash-commands', '--settings', JSON.stringify(settings),
     '--input-format', 'stream-json', '--output-format', 'stream-json',
   ]];
 }
@@ -74,8 +131,8 @@ function unpack(content, model) {
   return { prompt: content[0].text, images };
 }
 
-export async function run(model, prompt, signal, images = []) {
-  const [exe, args] = command(model);
+export async function run(model, prompt, signal, images = [], choice) {
+  const [exe, args] = command(model, choice);
   const cwd = mkdtempSync(join(tmpdir(), 'szuer-'));
   try {
     signal.throwIfAborted();
@@ -130,7 +187,7 @@ export async function run(model, prompt, signal, images = []) {
   }
 }
 
-export function bridge(key, invoke = run, limit = timeout) {
+export function bridge(key, invoke = run, limit = timeout, list = catalog) {
   let busy = false;
   return createServer({ requestTimeout: 15000, headersTimeout: 10000 }, async (req, res) => {
     function send(code, data) {
@@ -139,8 +196,14 @@ export function bridge(key, invoke = run, limit = timeout) {
       res.end(JSON.stringify(typeof data === 'string' ? { error: { message: data } } : data));
     }
     if (req.headers.host !== host + ':' + req.socket.localPort) return send(403, 'Invalid host');
-    if (req.method !== 'POST' || req.url !== '/v1/chat/completions') return send(404, 'Unknown route');
+    if (req.method === 'GET' && req.url === '/v1/health') return send(200, { service: 'szuer-cli', version: 2 });
     if (req.headers.authorization !== 'Bearer ' + key) return send(401, 'Invalid local token');
+    const query = /^\/v1\/models\/(codex|antigravity)$/.exec(req.url);
+    if (req.method === 'GET' && query) {
+      try { return send(200, { data: await list(query[1]) }); }
+      catch { return send(502, 'Cannot list local models'); }
+    }
+    if (req.method !== 'POST' || req.url !== '/v1/chat/completions') return send(404, 'Unknown route');
     if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) return send(415, 'Expected JSON');
     let body;
     try {
@@ -153,10 +216,11 @@ export function bridge(key, invoke = run, limit = timeout) {
       body = JSON.parse(Buffer.concat(chunks).toString());
     } catch { return send(400, 'Invalid JSON'); }
     const { model, messages } = body || {};
-    if (!['codex', 'antigravity'].includes(model) || body.stream || body.tools ||
+    const [provider, id, effort, extra] = typeof model === 'string' ? model.split(':') : [];
+    if (extra !== undefined || !['codex', 'antigravity'].includes(provider) || (model !== provider && !id) || body.stream || body.tools ||
         !Array.isArray(messages) || messages.length !== 1 || messages[0]?.role !== 'user' ||
         !messages[0].content) return send(400, 'Expected one message');
-    const input = unpack(messages[0].content, model);
+    const input = unpack(messages[0].content, provider);
     if (!input?.prompt.trim() || input.prompt.length > 130000) return send(400, 'Invalid message or unsupported images');
     if (busy) return send(429, 'Local CLI busy');
     busy = true;
@@ -164,10 +228,12 @@ export function bridge(key, invoke = run, limit = timeout) {
     const timer = setTimeout(() => ctrl.abort(), limit);
     res.once('close', () => ctrl.abort());
     try {
-      const content = await invoke(model, input.prompt, ctrl.signal, input.images);
+      const choice = id ? selection(provider, id, effort, await list(provider)) : undefined;
+      if (choice === null || (choice && !choice.vision && input.images.length)) return send(400, 'Unsupported model or effort');
+      const content = await invoke(provider, input.prompt, ctrl.signal, input.images, choice);
       send(200, { model, choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content } }] });
     } catch (err) {
-      console.error(model, ctrl.signal.aborted ? '请求取消或超时' : '调用失败 ' + err.message);
+      console.error(provider, ctrl.signal.aborted ? '请求取消或超时' : '调用失败 ' + err.message);
       send(ctrl.signal.aborted ? 504 : 502, 'Local CLI failed');
     } finally {
       clearTimeout(timer);
@@ -177,10 +243,19 @@ export function bridge(key, invoke = run, limit = timeout) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (process.argv[2] === '--launch') {
+    if (process.argv.length !== 4 || process.argv[3] !== 'szuer-bridge://start/') process.exit(1);
+    const child = spawn(process.execPath, [process.argv[1], '--background'], {
+      detached: true, windowsHide: true, stdio: 'ignore', cwd: tmpdir(),
+    });
+    child.unref();
+    process.exit(0);
+  }
   const key = credential();
   const server = bridge(key);
   server.on('error', err => { console.error('服务启动失败', err.code); process.exitCode = 1; });
   server.listen(port, host, () => {
+    if (process.argv[2] === '--background') return;
     console.log('SZUer CLI Bridge  http://' + host + ':' + port + '/v1');
     console.log('本地配对令牌（请勿分享）\n' + key);
     console.log('关闭窗口或按 Ctrl+C 停止。');

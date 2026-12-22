@@ -2,7 +2,7 @@
 // @name         深大人工具箱
 // @name:en      SZUer Toolbox
 // @namespace    https://github.com/emo-bird/szuer-toolbox
-// @version      1.2.22.2
+// @version      1.2.22.3
 // @description  深大校园站工具箱：UOOC 课程助手 + 本科选课助手。完全自研 UI，无外部运行时依赖。
 // @description:en  Toolbox for SZU campus sites: UOOC course helper + undergraduate course-selection helper.
 // @author       一门鸽鸽 (emo_bird) & DeepSeek
@@ -47,7 +47,7 @@
  * ============================================================================
  */
 
-/* 构建信息：2026-12-22T14:35:51.126Z（构建号 16） */
+/* 构建信息：2026-12-22T14:55:17.007Z（构建号 19） */
 
 "use strict";
 (() => {
@@ -2533,7 +2533,7 @@ ${options.desc ?? ""}
       return segments.join("|");
     }
     if (question.options.length > 0) {
-      const allowed = new Set(question.options.map((option) => option.key.toUpperCase()));
+      const allowed = new Set(question.options.map((option2) => option2.key.toUpperCase()));
       if (answer.split(",").some((letter) => !allowed.has(letter))) return null;
     }
     return answer;
@@ -3072,7 +3072,7 @@ ${prompt}` : prompt);
     const headers2 = { "Content-Type": "application/json" };
     if (cfg.apiKey.trim() !== "") headers2["Authorization"] = `Bearer ${cfg.apiKey.trim()}`;
     const images = cfg.vision === true ? (options?.images ?? []).filter((url) => url.length <= MAX_IMAGE_DATA_URL_LENGTH && /^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/]+={0,2}$/i.test(url)).slice(0, 4) : [];
-    if (local && options?.images?.length && (rawModel !== "codex" || images.length !== options.images.length)) {
+    if (local && options?.images?.length && (rawModel.split(":")[0] !== "codex" || images.length !== options.images.length)) {
       throw new LlmError("config", "本地图片输入需要选择 Codex 并启用题图，最多 4 张，每张不超过 512 KiB");
     }
     const input2 = images.length === 0 && fileId === void 0 ? prompt : [
@@ -3105,7 +3105,7 @@ ${prompt}` : prompt);
       if (err instanceof Error && err.message.startsWith("GM_xmlhttpRequest 不可用")) {
         throw new LlmError("config", "脚本管理器未提供跨域请求权限，请检查脚本安装和授权");
       }
-      if (local) throw new LlmError("network", "无法连接本地服务，请先运行 start-bridge.cmd");
+      if (local) throw new LlmError("network", "无法连接本地服务，请点击「启用本地桥接」并检查油猴本机访问授权");
       throw new LlmError("network", "无法连接模型接口，请检查网络、接口地址及脚本管理器的连接权限");
     }
     if (res.status === 0) throw new LlmError("network", "接口连接未完成，请检查网络及脚本管理器的连接权限");
@@ -3953,6 +3953,158 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     }
   }
 
+  // src/sites/uooc/ai/local-controls.ts
+  function option(value, text2) {
+    return el("option", { text: text2, attrs: { value } });
+  }
+  function localControls(model, token, changed) {
+    const launch = el("a", { class: "sztb-btn", text: "启用本地桥接", attrs: { href: "szuer-bridge://start/" } });
+    launch.style.textDecoration = "none";
+    const refresh = el("button", { class: "sztb-btn", text: "读取模型", attrs: { type: "button" } });
+    const status = el("div", { class: "sztb-field-desc", attrs: { role: "status" } });
+    const provider2 = el(
+      "select",
+      { class: "sztb-select", attrs: { "aria-label": "本地服务商" } },
+      option("codex", "Codex"),
+      option("antigravity", "Antigravity")
+    );
+    const models = el("select", { class: "sztb-select", attrs: { "aria-label": "本地模型" } });
+    const effort = el("select", { class: "sztb-select", attrs: { "aria-label": "推理强度" } });
+    const row3 = (label, element) => el(
+      "label",
+      { class: "sztb-field" },
+      el("span", { class: "sztb-field-label", text: label }),
+      element
+    );
+    const choices = el(
+      "div",
+      { class: "sztb-field" },
+      row3("本地服务商", provider2),
+      row3("本地模型", models),
+      row3("推理强度", effort)
+    );
+    const node = el(
+      "div",
+      { class: "sztb-field" },
+      el("div", { class: "sztb-toolbar" }, launch, refresh),
+      el("div", { class: "sztb-field-desc", text: "首次使用请先运行桥接安装器。已启动时直接读取模型即可。" }),
+      status,
+      choices
+    );
+    const cache2 = /* @__PURE__ */ new Map();
+    let active = "";
+    let pending;
+    const rows = () => cache2.get(provider2.value) ?? [];
+    function levels(selected = "") {
+      const list2 = rows().find((item) => item.id === models.value)?.efforts ?? [];
+      const required = provider2.value === "antigravity" && list2.length > 0;
+      effort.replaceChildren(...required ? [] : [option("", "默认")], ...list2.map((level) => option(level, level)));
+      if (selected && !list2.includes(selected)) effort.add(option(selected, selected + "（已保存）"));
+      effort.value = selected || (required ? list2[0] : "");
+      effort.disabled = !list2.length;
+    }
+    function draw() {
+      const [id, slug = "", level = ""] = model.value.split(":");
+      provider2.value = id || "codex";
+      models.replaceChildren(option("", "CLI 默认模型"), ...rows().map((item) => option(item.id, item.label)));
+      if (slug && !rows().some((item) => item.id === slug)) models.add(option(slug, slug + "（已保存）"));
+      models.value = slug;
+      levels(level);
+    }
+    function commit() {
+      model.value = [provider2.value, models.value, effort.value].filter(Boolean).join(":");
+      changed();
+    }
+    function sync(local) {
+      choices.hidden = !local;
+      refresh.hidden = !local;
+      const next = local ? model.value.split(":")[0] : "";
+      if (active !== next) {
+        pending?.abort();
+        active = next;
+        status.textContent = local ? "填写本地配对令牌后，点击「读取模型」。" : "";
+      }
+      if (local) draw();
+      return provider2.value === "codex" && rows().find((item) => item.id === models.value)?.vision !== false;
+    }
+    async function connect(starting) {
+      pending?.abort();
+      const controller2 = new AbortController();
+      pending = controller2;
+      const signal = controller2.signal;
+      status.textContent = starting ? "等待本机启动，请在浏览器中确认打开应用…" : "正在读取模型…";
+      const get = (path, key) => request({
+        url: LOCAL_BRIDGE + path,
+        channel: "gm",
+        rejectRedirects: true,
+        responseType: "json",
+        signal,
+        timeoutMs: key ? 35e3 : 3e3,
+        headers: key ? { Authorization: "Bearer " + key } : {}
+      });
+      try {
+        if (starting) {
+          for (let i = 0; i < 8; i++) {
+            await new Promise((resolve2) => setTimeout(resolve2, 1200));
+            signal.throwIfAborted();
+            try {
+              const r = await get("/health");
+              if (r.status === 200 && r.json?.service === "szuer-cli") break;
+              throw Error("version");
+            } catch (err) {
+              if (i === 7 || signal.aborted) throw err;
+            }
+          }
+        }
+        signal.throwIfAborted();
+        const key = token();
+        if (!active || !/^szu-local-[a-f0-9]{64}$/.test(key)) {
+          status.textContent = (starting ? "桥接已启动。" : "") + "选择本地方案并填入配对令牌，再读取模型。";
+          return;
+        }
+        const res = await get("/models/" + active, key);
+        signal.throwIfAborted();
+        if (res.status === 401) {
+          status.textContent = "本地配对令牌不匹配。";
+          return;
+        }
+        if (res.status === 404) {
+          status.textContent = "请更新桥接服务并重新启动。";
+          return;
+        }
+        const data = res.json?.data;
+        if (res.status !== 200 || !Array.isArray(data) || !data.length || !data.every((m) => typeof m.id === "string" && typeof m.label === "string" && Array.isArray(m.efforts))) {
+          status.textContent = "未能读取模型，请检查 CLI 安装和登录状态。";
+          return;
+        }
+        cache2.set(active, data);
+        draw();
+        status.textContent = "桥接在线 · 已读取 " + data.length + " 个模型";
+      } catch {
+        if (!signal.aborted) status.textContent = "无法连接。请检查油猴本机授权，或手动运行桥接服务。";
+      }
+    }
+    launch.addEventListener("click", (e) => {
+      if (!e.isTrusted) {
+        e.preventDefault();
+        return;
+      }
+      void connect(true);
+    });
+    refresh.addEventListener("click", () => void connect(false));
+    provider2.addEventListener("change", () => {
+      model.value = provider2.value;
+      changed();
+      void connect(false);
+    });
+    models.addEventListener("change", () => {
+      levels();
+      commit();
+    });
+    effort.addEventListener("change", commit);
+    return { node, sync, dispose: () => pending?.abort() };
+  }
+
   // src/sites/uooc/ai/paper.ts
   function isAnswerable(kind) {
     return kind !== "other";
@@ -4579,6 +4731,8 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     function selectedKey() {
       return creating ? "" : aiProfileSecret(profile.id, profile.baseUrl);
     }
+    const modelField = field("模型 ID", model);
+    const localUi = localControls(model, () => apiKey.value.trim() || (removeKey ? "" : selectedKey()), markDirty);
     function updatePreview() {
       const endpoint = validateLlmEndpoint(baseUrl.value);
       endpointHint.textContent = endpoint.issue ?? `请求地址 ${endpoint.url}`;
@@ -4601,10 +4755,12 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       search.disabled = readUrl.disabled = official && !flash;
       thinking.disabled = official && !flash && selected !== DEEPSEEK_PRO;
       const local = endpoint.url === LOCAL_BRIDGE + "/chat/completions";
-      vision.disabled = official && selected === DEEPSEEK_PRO || local && raw !== "codex";
+      modelField.hidden = local;
+      const canSee = localUi.sync(local);
+      vision.disabled = official && selected === DEEPSEEK_PRO || local && !canSee;
       if (local) {
-        keyHint.textContent = "填写 start-bridge.cmd 窗口显示的本地配对令牌，无需提供平台 API Key。";
-        endpointHint.textContent = raw === "codex" ? "Codex CLI · 可勾选题图，最多 4 张，每张 512 KiB。内容将发送给所选云端模型。" : "Antigravity CLI · 仅支持文字。内容将发送给所选云端模型。";
+        keyHint.textContent = "填写本地安装器或启动器显示的配对令牌，无需提供平台 API Key。";
+        endpointHint.textContent = raw.split(":")[0] === "codex" ? "Codex CLI · 可勾选题图，最多 4 张，每张 512 KiB。内容将发送给所选云端模型。" : "Antigravity CLI · 仅支持文字。内容将发送给所选云端模型。";
       }
       const referenceFile = courseReferenceFile(courseId);
       const textExpiry = courseReferenceTextExpiry(courseId);
@@ -4860,7 +5016,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
         syncStepper(concurrency);
         tools.reset();
         markDirty();
-        status.textContent = "请运行 start-bridge.cmd，将本地配对令牌填入 API Key 栏，再测试连接并保存。";
+        status.textContent = "启用本地桥接后，在 API Key 栏填入配对令牌，读取模型并保存方案。";
       });
     }
     const testBtn = button("测试连接", () => {
@@ -4871,11 +5027,12 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       test = controller2;
       testBtn.disabled = true;
       diagnostics.textContent = "正在发送自带样题测试接口…";
+      const started = performance.now();
       void testConnection({ ...draft, apiKey: draftKey(draft) }, controller2.signal).then((result) => {
         if (test !== controller2 || disposed) return;
         test = void 0;
         testBtn.disabled = false;
-        diagnostics.textContent = result.detail;
+        diagnostics.textContent = result.detail + " · " + draft.model + " · " + ((performance.now() - started) / 1e3).toFixed(1) + " 秒";
       });
     });
     profileSelect.addEventListener("change", () => {
@@ -4929,7 +5086,8 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
         deepSeekPreset,
         el("div", { class: "sztb-toolbar" }, localPreset("codex", "本地 Codex"), localPreset("antigravity", "本地 Antigravity"))
       ),
-      field("模型 ID", model),
+      modelField,
+      localUi.node,
       secretHost,
       el(
         "div",
@@ -5002,6 +5160,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     });
     return () => {
       disposed = true;
+      localUi.dispose();
       resetLookup();
       editorDirty = false;
       stopProfileViews();
@@ -13687,9 +13846,9 @@ ${quiz2.message}` : "");
 
   // src/main.ts
   var log33 = scoped("main");
-  var VERSION = true ? "1.2.22.2" : "0.0.0-dev";
-  var BUILD_TIME = true ? "2026-12-22T14:35:51.126Z" : null;
-  var BUILD_NO = true ? 16 : null;
+  var VERSION = true ? "1.2.22.3" : "0.0.0-dev";
+  var BUILD_TIME = true ? "2026-12-22T14:55:17.007Z" : null;
+  var BUILD_NO = true ? 19 : null;
   var VERSION_LABEL = BUILD_NO === null ? `v${VERSION}` : `v${VERSION}#${BUILD_NO}`;
   function wireSites() {
     registerSites();

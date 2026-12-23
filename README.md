@@ -199,5 +199,6 @@ PR 会由 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) 自动跑一遍
 
 ## 许可
 
-本项目使用 **[MIT License](LICENSE)**：可自由使用、修改、分发（含商业用途），
-只需保留版权声明与许可声明。软件按「原样」提供，作者不对使用后果承担责任。
+本分支中 Starverse032 独立创作的新增内容和修改采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)。该许可允许未被排除的使用者商用，限制 Anthropic 及第 2 条定义的其他排除方。再分发时须保留许可声明并遵守第 2 条。该版本属于源码可用软件，不符合 OSI 开源定义。[许可文本来源](https://github.com/the-shop/mitnc)
+
+[上游项目](https://github.com/emo-bird/szuer-toolbox)的原有内容继续适用 [MIT License](LICENSE.upstream)。此前按 MIT 授予的权利不受影响。分发完整项目时请同时保留两份许可声明。

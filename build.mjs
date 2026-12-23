@@ -177,6 +177,9 @@ function main() {
   // .gitattributes 已强制 LF，但构建不该依赖别人的 git 配置 —— 这里再兜一层。
   const header = readFileSync(join(ROOT, 'src', 'userscript-header.txt'), 'utf8')
     .replace(/\r\n?/g, '\n')
+    .replaceAll('{{LICENSE_NOTICES}}', () => ['LICENSE', 'LICENSE.upstream'].map(file =>
+      readFileSync(join(ROOT, file), 'utf8').replace(/\r\n?/g, '\n').trimEnd()
+    ).join('\n\n'))
     .replaceAll('{{VERSION}}', version)
     .replaceAll('{{BUILD_TIME}}', buildTime)
     .replaceAll('{{BUILD_NO}}', String(buildNo));

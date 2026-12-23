@@ -1,5 +1,5 @@
 import { spawn, execFile, execFileSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -23,36 +23,83 @@ export function credential() {
   return key;
 }
 
+const psCodexCommand = '(Get-AppxPackage -Name OpenAI.Codex | Select-Object -First 1).InstallLocation';
+let cachedCodexPath = null;
+let codexLookupPromise = null;
+
+function resolveBundledCodex(dir) {
+  const trimmed = dir.trim();
+  if (!trimmed) return null;
+  const bundled = join(trimmed, 'app', 'resources', 'codex.exe');
+  return existsSync(bundled) ? bundled : null;
+}
+
 function codexPath() {
   if (process.env.SZU_CODEX) return process.env.SZU_CODEX;
+  if (cachedCodexPath !== null && (cachedCodexPath === 'codex' || existsSync(cachedCodexPath))) {
+    return cachedCodexPath;
+  }
   if (process.platform === 'win32') {
     // The Store app can bundle codex.exe without adding it to the user's PATH.
     try {
       const dir = execFileSync('powershell.exe', [
-        '-NoProfile', '-NonInteractive', '-Command',
-        '(Get-AppxPackage -Name OpenAI.Codex | Select-Object -First 1).InstallLocation',
-      ], { windowsHide: true, timeout: 5000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-      const bundled = join(dir, 'app', 'resources', 'codex.exe');
-      if (dir && existsSync(bundled)) return bundled;
+        '-NoProfile', '-NonInteractive', '-Command', psCodexCommand,
+      ], { windowsHide: true, timeout: 5000, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      const bundled = resolveBundledCodex(dir);
+      if (bundled) {
+        cachedCodexPath = bundled;
+        return bundled;
+      }
     } catch { /* Standalone CLI installations use PATH. */ }
   }
+  cachedCodexPath = 'codex';
   return 'codex';
+}
+
+function warmCodexPath() {
+  if (process.platform !== 'win32' || process.env.SZU_CODEX || cachedCodexPath !== null || codexLookupPromise !== null) {
+    return;
+  }
+  codexLookupPromise = promisify(execFile)('powershell.exe', [
+    '-NoProfile', '-NonInteractive', '-Command', psCodexCommand,
+  ], { windowsHide: true, timeout: 5000, encoding: 'utf8' })
+    .then(({ stdout }) => {
+      cachedCodexPath = resolveBundledCodex(stdout) ?? 'codex';
+    })
+    .catch(() => {
+      cachedCodexPath = 'codex';
+    })
+    .finally(() => {
+      codexLookupPromise = null;
+    });
+}
+
+function tokenMatches(header, key) {
+  if (typeof header !== 'string') return false;
+  const actual = Buffer.from(header, 'utf8');
+  const expected = Buffer.from('Bearer ' + key, 'utf8');
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
 const slug = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,100}$/;
 const levels = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
+
+function sortUniqueEfforts(efforts) {
+  const unique = new Set(efforts.filter(e => levels.includes(e)));
+  return levels.filter(e => unique.has(e));
+}
 
 export function parseModels(provider, output) {
   if (provider === 'codex') {
     return JSON.parse(output).models.filter(m => m.visibility === 'list' && slug.test(m.slug))
       .map(m => ({
         id: m.slug, label: m.display_name || m.slug, vision: m.input_modalities?.includes('image') ?? false,
-        efforts: (m.supported_reasoning_levels || []).map(e => e.effort).filter(e => levels.includes(e)),
+        efforts: sortUniqueEfforts((m.supported_reasoning_levels || []).map(e => e.effort)),
       }));
   }
   const models = new Map();
   for (const line of output.split(/\r?\n/)) {
-    const [id, name] = line.trim().split('\t');
+    const [id, name] = line.trim().split(/\t+/);
     if (!name || !slug.test(id)) continue;
     const level = id.split('-').at(-1);
     const variant = levels.includes(level) && name.toLowerCase().endsWith('(' + level + ')');
@@ -61,7 +108,24 @@ export function parseModels(provider, output) {
     if (variant) row.efforts.push(level);
     models.set(base, row);
   }
-  return [...models.values()];
+  return [...models.values()].map(row => ({ ...row, efforts: sortUniqueEfforts(row.efforts) }));
+}
+
+export function parseAntigravityResult(text) {
+  const lines = text.split(/\r?\n/);
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    let parsed;
+    try { parsed = JSON.parse(line); }
+    catch { continue; }
+    if (parsed?.event !== 'result') continue;
+    if (parsed.result?.status !== 'SUCCESS' || !parsed.result.response?.trim()) {
+      throw Error('invalid Antigravity result');
+    }
+    return parsed.result.response.trim();
+  }
+  throw Error('invalid Antigravity result');
 }
 
 const catalogs = new Map();
@@ -150,7 +214,13 @@ export async function run(model, prompt, signal, images = [], choice) {
       const child = spawn(exe, args, { cwd, env, windowsHide: true, shell: false, stdio: 'pipe' });
       const chunks = [];
       let size = 0, failure;
-      const stop = () => child.kill('SIGKILL');
+      const stop = () => {
+        child.kill('SIGKILL');
+        if (process.platform === 'win32' && child.pid) {
+          const taskkill = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe');
+          execFile(taskkill, ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true }, () => {});
+        }
+      };
       signal.addEventListener('abort', stop, { once: true });
       child.on('error', err => { failure = err.code || 'spawn'; });
       child.stdin.on('error', err => { failure = err.code || 'stdin'; });
@@ -166,13 +236,8 @@ export async function run(model, prompt, signal, images = [], choice) {
         if (failure || code !== 0 || !text || signal.aborted) reject(Error(failure || 'exit ' + code));
         else if (model === 'codex') resolve(text);
         else {
-          try {
-            const last = JSON.parse(text.split('\n').at(-1));
-            if (last.event !== 'result' || last.result?.status !== 'SUCCESS' || !last.result.response?.trim()) {
-              throw Error('no response');
-            }
-            resolve(last.result.response.trim());
-          } catch { reject(Error('invalid Antigravity result')); }
+          try { resolve(parseAntigravityResult(text)); }
+          catch { reject(Error('invalid Antigravity result')); }
         }
       });
       const content = 'Respond only with the requested text. Do not use tools, files, commands, or browsing.\n' + prompt;
@@ -187,17 +252,22 @@ export async function run(model, prompt, signal, images = [], choice) {
   }
 }
 
-export function bridge(key, invoke = run, limit = timeout, list = catalog) {
+export function bridge(key, invoke = run, limit = timeout, list = catalog, onShutdown) {
   let busy = false;
   return createServer({ requestTimeout: 15000, headersTimeout: 10000 }, async (req, res) => {
-    function send(code, data) {
+    function send(code, data, extraHeaders = {}) {
       if (res.destroyed) return;
-      res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extraHeaders });
       res.end(JSON.stringify(typeof data === 'string' ? { error: { message: data } } : data));
     }
     if (req.headers.host !== host + ':' + req.socket.localPort) return send(403, 'Invalid host');
     if (req.method === 'GET' && req.url === '/v1/health') return send(200, { service: 'szuer-cli', version: 2 });
-    if (req.headers.authorization !== 'Bearer ' + key) return send(401, 'Invalid local token');
+    if (!tokenMatches(req.headers.authorization, key)) return send(401, 'Invalid local token');
+    if (req.method === 'POST' && req.url === '/v1/shutdown') {
+      send(200, { ok: true });
+      onShutdown?.();
+      return;
+    }
     const query = /^\/v1\/models\/(codex|antigravity)$/.exec(req.url);
     if (req.method === 'GET' && query) {
       try { return send(200, { data: await list(query[1]) }); }
@@ -222,11 +292,13 @@ export function bridge(key, invoke = run, limit = timeout, list = catalog) {
         !messages[0].content) return send(400, 'Expected one message');
     const input = unpack(messages[0].content, provider);
     if (!input?.prompt.trim() || input.prompt.length > 130000) return send(400, 'Invalid message or unsupported images');
-    if (busy) return send(429, 'Local CLI busy');
+    if (busy) return send(429, 'Local CLI busy', { 'Retry-After': '2' });
     busy = true;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), limit);
-    res.once('close', () => ctrl.abort());
+    res.once('close', () => {
+      if (!res.writableEnded) ctrl.abort();
+    });
     try {
       const choice = id ? selection(provider, id, effort, await list(provider)) : undefined;
       if (choice === null || (choice && !choice.vision && input.images.length)) return send(400, 'Unsupported model or effort');
@@ -252,9 +324,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(0);
   }
   const key = credential();
-  const server = bridge(key);
+  const server = bridge(key, run, timeout, catalog, () => {
+    server.close();
+    setTimeout(() => process.exit(0), 100).unref();
+  });
   server.on('error', err => { console.error('服务启动失败', err.code); process.exitCode = 1; });
   server.listen(port, host, () => {
+    warmCodexPath();
     if (process.argv[2] === '--background') return;
     console.log('SZUer CLI Bridge  http://' + host + ':' + port + '/v1');
     console.log('本地配对令牌（请勿分享）\n' + key);

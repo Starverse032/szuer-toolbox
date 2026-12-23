@@ -118,6 +118,7 @@ function pollIntervalMs(): number {
 // -------------------------------------------------------------- 轮询状态
 
 let polling = false;
+let runId = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let wake: (() => void) | null = null;
 let lastPollAt: number | null = null;
@@ -179,10 +180,12 @@ export function startPolling(): boolean {
     return false;
   }
   polling = true;
+  runId += 1;
+  const myRun = runId;
   log.info(`开始监控轮询（${currentMode()}），监控项 ${String(store.items.length)} 条`);
   panel?.toast(`开始监控（${String(store.items.length)} 条）`, 'success');
   notify();
-  void loop();
+  void loop(myRun);
   return true;
 }
 
@@ -195,6 +198,7 @@ export function startPolling(): boolean {
 export function stopPolling(): boolean {
   if (!polling) return false;
   polling = false;
+  runId += 1;
   interruptSleep();
   log.info('已停止监控轮询');
   panel?.toast('已停止监控轮询', 'info');
@@ -206,19 +210,20 @@ export function isPolling(): boolean {
   return polling;
 }
 
-async function loop(): Promise<void> {
+async function loop(myRun: number): Promise<void> {
   try {
-    while (polling) {
+    while (polling && myRun === runId) {
       await pollOnce();
-      if (!polling) return;
+      if (!polling || myRun !== runId) return;
       await sleepInterruptible(pollIntervalMs());
     }
   } catch (err) {
+    if (myRun !== runId) return;
     polling = false;
     log.error('监控轮询异常结束', err);
     panel?.toast('监控轮询异常，已停止（详见日志）', 'error');
   } finally {
-    notify();
+    if (myRun === runId) notify();
   }
 }
 
@@ -487,8 +492,8 @@ export async function grabNow(item: MonitorItem): Promise<GrabResult> {
 /** 仅供档 1 冒烟：把运行时状态置回初值。生产代码不要调用 */
 export function __resetMonitorRuntime(): void {
   polling = false;
-  timer = null;
-  wake = null;
+  runId += 1;
+  interruptSleep();
   lastPollAt = null;
   pollCount = 0;
   panel = null;

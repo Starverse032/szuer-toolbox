@@ -108,18 +108,23 @@ function clampPosition(pos: Pos, width: number, height: number): Pos {
 }
 
 
-/** 指针拖拽的通用封装：pointerdown 之后跟到 pointerup 为止 */
+/** 指针拖拽的通用封装：pointerdown 之后跟到 pointerup 为止，返回清理函数 */
 function startDrag(
   ev: PointerEvent,
   onMove: (dx: number, dy: number) => void,
   onEnd: () => void,
-): void {
+): () => void {
   ev.preventDefault();
   ev.stopPropagation();
   const startX = ev.clientX;
   const startY = ev.clientY;
   const pointerId = ev.pointerId;
 
+  const cleanup = (): void => {
+    document.removeEventListener('pointermove', move, true);
+    document.removeEventListener('pointerup', up, true);
+    document.removeEventListener('pointercancel', up, true);
+  };
   const move = (e: PointerEvent): void => {
     if (e.pointerId !== pointerId) return;
     e.preventDefault();
@@ -127,15 +132,14 @@ function startDrag(
   };
   const up = (e: PointerEvent): void => {
     if (e.pointerId !== pointerId) return;
-    document.removeEventListener('pointermove', move, true);
-    document.removeEventListener('pointerup', up, true);
-    document.removeEventListener('pointercancel', up, true);
+    cleanup();
     onEnd();
   };
 
   document.addEventListener('pointermove', move, true);
   document.addEventListener('pointerup', up, true);
   document.addEventListener('pointercancel', up, true);
+  return cleanup;
 }
 
 /**
@@ -273,6 +277,20 @@ export function createPanel(
   // ------------------------------------------------------------ 交互
   /** 悬浮球被拖动过就不触发点击展开 */
   let dragged = false;
+  let activeDragCleanup: (() => void) | null = null;
+  const beginDrag = (
+    ev: PointerEvent,
+    onMove: (dx: number, dy: number) => void,
+    onEnd: () => void,
+  ): void => {
+    activeDragCleanup?.();
+    let stop: (() => void) | null = null;
+    stop = startDrag(ev, onMove, () => {
+      if (activeDragCleanup === stop) activeDragCleanup = null;
+      onEnd();
+    });
+    activeDragCleanup = stop;
+  };
 
   collapseBtn.addEventListener('click', (ev) => {
     ev.stopPropagation();
@@ -311,7 +329,7 @@ export function createPanel(
     handle.addEventListener('pointerdown', (ev) => {
       const origin = read();
       dragged = false;
-      startDrag(
+      beginDrag(
         ev,
         (dx, dy) => {
           if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragged = true;
@@ -346,7 +364,7 @@ export function createPanel(
     const origin = { ...size };
     const startLeft = panelPos.left;
     const startTop = panelPos.top;
-    startDrag(
+    beginDrag(
       ev,
       (dx, dy) => {
         size = {
@@ -400,6 +418,8 @@ export function createPanel(
     activateTab: (tabId, anchorSelector) => tabView.activate(tabId, anchorSelector),
     shake: shakeWindow,
     destroy: () => {
+      activeDragCleanup?.();
+      activeDragCleanup = null;
       window.removeEventListener('resize', applyGeometry);
       if (shakeTimer !== undefined) window.clearTimeout(shakeTimer);
       closeModalAlerts(shadow);

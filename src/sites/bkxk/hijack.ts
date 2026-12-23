@@ -294,6 +294,7 @@ export function rewriteXhr(xhr: XhrLike): boolean {
       Object.defineProperty(xhr, 'response', { configurable: true, get: () => parsed });
     } else {
       Object.defineProperty(xhr, 'responseText', { configurable: true, get: () => next });
+      Object.defineProperty(xhr, 'response', { configurable: true, get: () => next });
     }
   } catch {
     log.warn('接管响应失败（无法改写 XHR 响应）');
@@ -311,6 +312,7 @@ function makeXhrCtor(Orig: XhrCtor): XhrCtor {
     });
     return xhr;
   }
+  Object.setPrototypeOf(Wrapped, Orig);
   (Wrapped as unknown as { prototype: unknown }).prototype = (Orig as unknown as { prototype: unknown }).prototype;
   return Wrapped as unknown as XhrCtor;
 }

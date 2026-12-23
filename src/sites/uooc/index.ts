@@ -43,6 +43,7 @@ import { startVideoAssist } from './video.ts';
 import { startVideoQuiz } from './video-quiz.ts';
 
 const log = scoped('site/uooc');
+let cleanupTimer: number | null = null;
 
 // 「模型配置」编辑器已从【AI 作答】搬到公共【全局设置】标签页（2026-12-20 用户要求）；
 // 站点通过 common 的附加区块注册表把编辑器挂进去，不反向 import 公共标签页的内部实现。
@@ -146,9 +147,11 @@ export const uoocAdapter: SiteAdapter = {
 
   /** 挂载期：DOM 已就绪，可以开始接管播放器。 */
   init(ctx) {
+    if (cleanupTimer !== null) {
+      window.clearInterval(cleanupTimer);
+      cleanupTimer = null;
+    }
     applyUoocSettings();
-    void cleanExpiredReferences();
-    window.setInterval(() => { void cleanExpiredReferences(); }, 60 * 60 * 1000);
     // 提示流（notice.ts）要一个 Toast 出口；站点模块拿不到 shadow root，只能在这里绑
     noticeBind(ctx.panel);
 
@@ -157,6 +160,9 @@ export const uoocAdapter: SiteAdapter = {
       void promptSwitchToOld(ctx.panel);
       return;
     }
+
+    void cleanExpiredReferences();
+    cleanupTimer = window.setInterval(() => { void cleanExpiredReferences(); }, 60 * 60 * 1000);
 
     if (!isOldVersionPage()) {
       log.debug(`非旧版课程页（${location.pathname}），本次不启动任何 UOOC 功能`);

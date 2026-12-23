@@ -40,11 +40,18 @@ import {
   fillAnswers,
   findSubmitButton,
   injectClearButtons,
-  quizDomReady,
   readQuestionAnswer,
   type FillTarget,
 } from './fill.ts';
-import type { LlmConfig } from './llm.ts';
+import { isLocalBridgeEndpoint, type LlmConfig } from './llm.ts';
+import {
+  isStandaloneQuizPage,
+  preExamNoticeOpen,
+  quizFrameOnPage,
+  quizTidOnPage,
+  tidFromLocation,
+  waitForQuizDocument,
+} from './quiz-page.ts';
 import { fetchExamCourse, fetchPaper, isAnswerable, type ExamQuestion } from './paper.ts';
 import { parseQuestionAnswer } from './parse.ts';
 import { answerOne, answerQuestions, createAnswerExecution, type AnswerExecution, type AnswerOutcome } from './runner.ts';
@@ -52,9 +59,11 @@ import { monitorState, quizBegin, quizEnd, quizExecution, quizPatch, quizPhase, 
 import { quizOverlayClose, quizOverlayOpen } from './overlay.ts';
 import { playQuizAlertSound, prepareQuizAlertSound, watchVerificationPrompt } from './verification-notice.ts';
 import { currentReview, loadReviewDraft, openReview, sameAnswer, sameReviewPaper, undoReviewAnswer, type QuizReview } from './review.ts';
-import { aiConcurrency, aiConfig, waitTimeoutMs, withCourseReference } from '../settings.ts';
+import { aiConcurrency, aiConfig, withCourseReference } from '../settings.ts';
 import { noticePost } from '../notice.ts';
 import { hasOpenVideoQuiz } from '../video-quiz.ts';
+
+export { isStandaloneQuizPage, preExamNoticeOpen, quizTidOnPage };
 
 const log = scoped('uooc/ai');
 
@@ -186,93 +195,6 @@ function fillTargetFor(q: ExamQuestion, answer: string): FillTarget {
     return { qid: q.id, kind: q.kind, letters: [], text: answer, preserveFilledBlanks: true };
   }
   return { qid: q.id, kind: q.kind, letters: lettersOf(answer) };
-}
-
-/**
- * 从一个地址里取测验的 `tid`；取不到返回 null。
- *
- * 实测有**三种形状**，都要认（前两种见 `local/uooc-flow-index.txt`，第三种是用户 2026-12-20 实测）：
- *   - 路径形态 `/exam/736720049`   —— 旧版**页内 iframe** 走这条（用户 m05858 实测）
- *   - 查询形态 `/exam/paper?cid=2042342697&tid=736720049` —— 整页跳转走这条
- *   - 路径形态 `/home/exam/2131818874` —— 独立考试页（`/home/exam/<tid>`），
- *     开考前先弹【考前说明】层（考试须知 + 课程评价），用户手动填完并点【开始考试】后，
- *     题目直接渲染在**顶层文档**里（没有 `/exam/` iframe）。
- *
- * ⚠️ 相对地址（iframe 的 `src` 常写成 `/exam/1208164042`）要以当前页为基准解析。
- */
-function tidFromLocation(href: string = location.href): string | null {
-  let u: URL;
-  try {
-    u = new URL(href, location.href);
-  } catch {
-    return null;
-  }
-  const fromQuery = u.searchParams.get('tid');
-  if (fromQuery !== null && fromQuery !== '') return fromQuery;
-  const m = /^(?:\/home)?\/exam\/(\d{6,})\/?$/.exec(u.pathname);
-  return m !== null && m[1] !== undefined ? m[1] : null;
-}
-
-/**
- * 当前所在页面上「那份试卷」的 `tid`。
- *
- * 旧版测验是**页内同源 iframe**（需求细则 §A.4），所以**先扫答题 iframe 的 `src`** ——
- * 这就是 §A.4 那句「不需要交接」的真意：tid 白写在 iframe 地址里，
- * 不用连播预先知道、也不用跨页面传递。扫不到再退一步看当前地址
- * （手动打开整页答题页时走这条）。
- */
-export function quizTidOnPage(): string | null {
-  for (const frame of document.querySelectorAll('iframe')) {
-    const src = frame.getAttribute('src') ?? '';
-    if (!src.includes('/exam/')) continue;
-    const tid = tidFromLocation(src);
-    if (tid !== null) return tid;
-  }
-  return tidFromLocation();
-}
-
-export function isStandaloneQuizPage(): boolean {
-  return /^\/(?:home\/)?exam\//.test(location.pathname) && tidFromLocation() !== null;
-}
-
-/**
- * 页面上的【考前说明】层还开着吗。
- *
- * 独立考试页（`/home/exam/<tid>`）开考前会先弹一张「考前说明」层（考试须知 + 课程评价）。
- * 它属于用户本人要承诺/评价的内容，脚本**不代填**；用户手动填完并点【开始考试】后题目才渲染。
- * 这里只做识别，好在用户点早了时给一句明确提示，而不是让他干等试卷。
- */
-export function preExamNoticeOpen(): boolean {
-  const dialog = document.querySelector('#commentDialog');
-  return dialog !== null && dialog.closest('.layui-layer') !== null;
-}
-
-/**
- * 当前页面上那份试卷的 iframe —— **进度遮罩要盖的就是它**（`./overlay.ts`）。
- *
- * 手动打开整页答题页时没有 iframe，返回 `null`（那种情况就不盖遮罩）。
- */
-function quizFrameOnPage(tid: string): HTMLIFrameElement | null {
-  for (const frame of document.querySelectorAll('iframe')) {
-    const src = frame.getAttribute('src') ?? '';
-    if (src.includes('/exam/') && tidFromLocation(src) === tid) return frame;
-  }
-  return null;
-}
-
-async function waitForQuizDocument(
-  tid: string,
-  frame: HTMLIFrameElement | null,
-  checkPage: () => void,
-): Promise<Document> {
-  const deadline = Date.now() + waitTimeoutMs();
-  for (;;) {
-    checkPage();
-    const doc = frame === null ? document : frame.contentDocument;
-    if (doc !== null && tidFromLocation(doc.URL) === tid && quizDomReady(doc)) return doc;
-    if (Date.now() >= deadline) throw new Error('试卷还没加载完成，请打开试卷后重试');
-    await new Promise<void>((resolve) => setTimeout(resolve, 100));
-  }
 }
 
 function readAnswer(q: ExamQuestion, run: QuizRun): string[] {
@@ -485,7 +407,7 @@ export async function runQuizAnswer(
   try {
     if (intent === undefined || intent === 'draft') quizBegin(tid, []);
     checkVideoQuizClosed();
-    boundDoc = await waitForQuizDocument(tid, frame, checkPage);
+    boundDoc = await waitForQuizDocument(tid, frame, checkPage, signal);
     return await runQuizAnswerBody(tid, host, cfg, {
       signal, doc: boundDoc, frame, checkPage, isCurrentPage,
       markSubmitted: () => { submitted = true; },
@@ -644,7 +566,7 @@ async function runQuizAnswerBody(
     if (draft.size === 0) quizEnd('没有找到与当前试卷匹配的草稿', 'warn');
     else quizPhase('reviewing', '已恢复草稿，请核对答案');
   } else if (cfg !== null && intent !== 'submit' && todo.length > 0) {
-    const concurrency = aiConcurrency();
+    const concurrency = isLocalBridgeEndpoint(cfg.baseUrl) ? 1 : aiConcurrency();
     quizPhase('answering', `并发 ${concurrency}`);
     log.info(`开始问模型（并发 ${concurrency}）…`);
     await answerQuestions(todo, {

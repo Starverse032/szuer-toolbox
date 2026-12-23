@@ -6,6 +6,10 @@ import { DEEPSEEK_FLASH, DEEPSEEK_PRO, deepSeekModel, deepSeekParams, isDeepSeek
 
 export const LOCAL_BRIDGE = 'http://127.0.0.1:18761/v1';
 
+export function isLocalBridgeEndpoint(baseUrl: string): boolean {
+  return validateLlmEndpoint(baseUrl).url === LOCAL_BRIDGE + '/chat/completions';
+}
+
 export type LlmResponseFormat = 'text' | 'json';
 
 export interface LlmConfig {

@@ -532,13 +532,14 @@ describe('bkxk/hijack —— rewriteXhr', () => {
     assertEqual(x.responseText, body());
   });
 
-  it('开关开着且命中 → responseText 变了，返回 true', () => {
+  it('开关开着且命中 → responseText 与 response 同时更新，返回 true', () => {
     bootOn();
     const x = new FakeXhr();
     x.fire(TIMETABLE_URL, body());
     assertEqual(rewriteXhr(x as unknown as XhrLike), true);
     const parsed = JSON.parse(x.responseText) as RawBody;
     assertEqual(parsed.dataList.length, TIMETABLE.dataList.length + 1);
+    assertEqual(x.response, x.responseText);
   });
 
   it('不相关的 URL / 没有正文 / 正文为空 → 不动', () => {
@@ -580,11 +581,13 @@ describe('bkxk/hijack —— rewriteXhr', () => {
 });
 
 describe('bkxk/hijack —— installXhr', () => {
-  it('装 XHR：新构造的对象带我们的监听，且 instanceof 仍然成立', () => {
+  it('装 XHR：新构造的对象带我们的监听，instanceof 与静态常量仍然成立', () => {
     bootOn();
     const { env } = makeEnv();
+    (env['XMLHttpRequest'] as Record<string, unknown>)['DONE'] = 4;
     assertEqual(installXhr(env), true);
-    const Ctor = env['XMLHttpRequest'] as new () => FakeXhr;
+    const Ctor = env['XMLHttpRequest'] as (new () => FakeXhr) & { DONE: number };
+    assertEqual(Ctor.DONE, 4, '静态常量应通过原型链保留');
     const x = new Ctor();
     assert(x instanceof FakeXhr, 'prototype 必须指回原原型，否则站点 instanceof 判断会挂');
     x.fire(TIMETABLE_URL, textOf({ code: '1', totalCount: 0, dataList: [] }));

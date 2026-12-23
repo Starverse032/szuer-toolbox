@@ -1,4 +1,4 @@
-import { chatDetailed, chatUrl, LlmError, prepareLlmPrompt, type LlmCitation, type LlmConfig, type LlmUsage } from './llm.ts';
+import { chatDetailed, chatUrl, isLocalBridgeEndpoint, LlmError, prepareLlmPrompt, type LlmCitation, type LlmConfig, type LlmUsage } from './llm.ts';
 import { DEEPSEEK_FLASH, DEEPSEEK_PRO, deepSeekFileExpired, deepSeekModel, isDeepSeekEndpoint } from './deepseek.ts';
 import { MAX_SAMPLES, parseEssayAnswer, parseModelAnswer } from './parse.ts';
 import { buildPrompt, TEMPLATES, type PromptTemplate } from './prompts.ts';
@@ -407,11 +407,13 @@ export async function answerOne(
     return deliver({ ...winner, note });
   }
 
+  const local = isLocalBridgeEndpoint(cfg.baseUrl);
   const model = settings.reviewModel;
   const template = TEMPLATES[0];
+  const compatibleReview = !local || /^(?:codex|antigravity)(?::.+)?$/.test(model);
   const differentModel = official ? deepSeekModel(model) !== deepSeekModel(cfg.model.trim()) : model !== cfg.model;
   const canReviewImages = !official || images.length === 0 || deepSeekModel(model) !== DEEPSEEK_PRO;
-  if (new Set(votes.map((vote) => vote.answer)).size > 1 && model && differentModel && canReviewImages && !file && template !== undefined) {
+  if (new Set(votes.map((vote) => vote.answer)).size > 1 && model && compatibleReview && differentModel && canReviewImages && !file && template !== undefined) {
     const result = await askOnce(question, { ...cfg, model }, template, exclude, opts, execution, images, true);
     requests += result.requests;
     samples.push(result.vote?.answer ?? null);
@@ -421,7 +423,10 @@ export async function answerOne(
     return deliver({ ...winner, review: true, note: `${note}，复核未完成`, error: result.error });
   }
   return deliver({ ...winner, review: true, note: file && model
-    ? `${note}，参考文件仅支持 Flash，请人工核对` : `${note}，请人工核对` });
+    ? `${note}，参考文件仅支持 Flash，请人工核对`
+    : local && model && !compatibleReview
+      ? `${note}，当前复核模型不适用于本地桥接，请人工核对`
+      : `${note}，请人工核对` });
 }
 
 /** 并发作答，共享任务预算。结果按入参顺序返回。 */
@@ -432,8 +437,9 @@ export async function answerQuestions(
   const total = questions.length;
   const out = new Array<AnswerOutcome>(total);
   const execution = opts.execution ?? createAnswerExecution();
+  const local = isLocalBridgeEndpoint(opts.cfg.baseUrl);
   const concurrency = Math.floor(opts.concurrency ?? 1) || 1;
-  const workers = Math.min(total, 8, Math.max(1, concurrency));
+  const workers = local ? Math.min(total, 1) : Math.min(total, 8, Math.max(1, concurrency));
   let cursor = 0;
   async function pump(): Promise<void> {
     for (;;) {

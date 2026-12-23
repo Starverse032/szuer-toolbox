@@ -1,6 +1,7 @@
 import { assert, assertEqual, describe, it } from '../harness.ts';
 import { resetQueueForTest } from '../../src/common/core/http.ts';
 import { clearAnswerCache } from '../../src/sites/uooc/ai/answer-cache.ts';
+import { LOCAL_BRIDGE } from '../../src/sites/uooc/ai/llm.ts';
 import { answerOne, answerQuestions, createAnswerExecution } from '../../src/sites/uooc/ai/runner.ts';
 import { toExamQuestion, type ExamQuestion } from '../../src/sites/uooc/ai/paper.ts';
 
@@ -259,5 +260,58 @@ describe('UOOC 作答执行策略', () => {
       assertEqual(models.length, 8);
       assertEqual(execution.snapshot.cacheHits, 1);
     });
+  });
+
+  it('本地桥接固定并发为 1，并跳过不兼容的云端复核模型', async () => {
+    const globals = globalThis as Record<string, unknown>;
+    const previous = globals['GM_xmlhttpRequest'];
+    const localCfg = {
+      baseUrl: LOCAL_BRIDGE,
+      model: 'codex',
+      apiKey: 'szu-local-' + 'a'.repeat(64),
+      timeoutMs: 500,
+    };
+    let inflight = 0;
+    let maxInflight = 0;
+    let callCount = 0;
+    const models: string[] = [];
+    resetQueueForTest();
+    clearAnswerCache();
+    globals['GM_xmlhttpRequest'] = (details: {
+      data: string;
+      onload(response: { status: number; statusText: string; responseText: string }): void;
+    }) => {
+      const parsed = JSON.parse(details.data) as { model: string };
+      models.push(parsed.model);
+      callCount += 1;
+      const idx = callCount;
+      inflight += 1;
+      maxInflight = Math.max(maxInflight, inflight);
+      setTimeout(() => {
+        inflight -= 1;
+        details.onload({
+          status: 200,
+          statusText: 'OK',
+          responseText: JSON.stringify({ choices: [{ message: { content: `1. ${idx % 2 === 0 ? 'B' : 'A'}` } }] }),
+        });
+      }, 10);
+      return { abort() {} };
+    };
+    try {
+      const execution = createAnswerExecution({ ...settings, reviewModel: 'deepseek-v4-pro' });
+      const outcomes = await answerQuestions([question, { ...question, id: 'second' }], {
+        cfg: localCfg,
+        execution,
+        concurrency: 4,
+      });
+      assertEqual(maxInflight, 1, '本地桥接即使配置并发 4 也必须严格串行');
+      assert(!models.includes('deepseek-v4-pro'), '不得把云端复核模型发往本地桥接');
+      assert(outcomes.every((item) => item.review === true && item.note?.includes('不适用于本地桥接')), '应提示复核模型不兼容');
+    } finally {
+      resetQueueForTest();
+      clearAnswerCache();
+      if (previous === undefined) delete globals['GM_xmlhttpRequest'];
+      else globals['GM_xmlhttpRequest'] = previous;
+    }
   });
 });

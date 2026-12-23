@@ -227,6 +227,38 @@ describe('common/core/http —— 取消与独立模型队列', () => {
       setLevel('error');
     }
   });
+
+  it('rejectRedirects 在 finalUrl 为空时不误报，真实重定向时报错', async () => {
+    resetQueueForTest();
+    const globals = globalThis as Record<string, unknown>;
+    const previousGm = globals['GM_xmlhttpRequest'];
+    const previousFetch = globalThis.fetch;
+    try {
+      globals['GM_xmlhttpRequest'] = ({ onload }: { onload: (response: unknown) => void }) =>
+        onload({ status: 200, statusText: 'OK', responseText: 'ok', finalUrl: '' });
+      const gmOk = await request({ url: 'https://model.invalid/direct', channel: 'gm', rejectRedirects: true });
+      assertEqual(gmOk.finalUrl, 'https://model.invalid/direct');
+
+      globals['GM_xmlhttpRequest'] = ({ onload }: { onload: (response: unknown) => void }) =>
+        onload({ status: 200, statusText: 'OK', responseText: 'ok', finalUrl: 'https://other.invalid/redir' });
+      const [gmRedir] = await Promise.allSettled([
+        request({ url: 'https://model.invalid/direct', channel: 'gm', rejectRedirects: true }),
+      ]);
+      assert(gmRedir?.status === 'rejected' && String(gmRedir.reason).includes('重定向'), '真实重定向必须报错');
+
+      globalThis.fetch = (async () => ({
+        status: 200,
+        statusText: 'OK',
+        url: '',
+        text: async () => 'ok',
+      })) as unknown as typeof fetch;
+      const fetchOk = await request({ url: 'https://a.cn/direct', rejectRedirects: true });
+      assertEqual(fetchOk.finalUrl, 'https://a.cn/direct');
+    } finally {
+      globals['GM_xmlhttpRequest'] = previousGm;
+      globalThis.fetch = previousFetch;
+    }
+  });
 });
 
 describe('common/core/http —— 串行队列', () => {

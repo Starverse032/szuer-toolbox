@@ -30,10 +30,36 @@ function current() {
   if (!saved.endsWith('" "' + target + '" --launch "%1"')) return false;
   // Read registry as Unicode even on non-English Windows.
   const ps = join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const actual = execFileSync(ps, ['-NoProfile', '-NonInteractive', '-Command',
-    "[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Get-Item 'HKCU:\\Software\\Classes\\szuer-bridge\\shell\\open\\command').GetValue('')"],
-    { windowsHide: true, encoding: 'utf8' }).trim();
-  return actual === saved;
+  try {
+    const actual = execFileSync(ps, ['-NoProfile', '-NonInteractive', '-Command',
+      "[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Get-Item 'HKCU:\\Software\\Classes\\szuer-bridge\\shell\\open\\command').GetValue('')"],
+      { windowsHide: true, encoding: 'utf8' }).trim();
+    return actual === saved;
+  } catch {
+    return false;
+  }
+}
+
+async function stopRunningBridge(token) {
+  const base = 'http://127.0.0.1:18761/v1';
+  try {
+    const health = await fetch(base + '/health', { signal: AbortSignal.timeout(1500) });
+    if (!health.ok) return;
+    const data = await health.json();
+    if (data?.service !== 'szuer-cli') return;
+    const stop = await fetch(base + '/shutdown', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token },
+      signal: AbortSignal.timeout(1500),
+    });
+    if (stop.status === 200) {
+      console.log('已停止运行中的旧桥接服务，下次点击「启用本地桥接」将启动新版。');
+    } else {
+      console.log('检测到旧桥接服务仍在运行，请手动关闭旧窗口或注销重新登录后再点击「启用本地桥接」。');
+    }
+  } catch {
+    // 服务未在运行或本机网络不可达，不阻塞安装。
+  }
 }
 const registered = present(root);
 if (registered && !current()) throw Error('The URL scheme is already registered by another application.');
@@ -50,5 +76,6 @@ if (uninstall) {
   writeFileSync(marker, command);
   if (!current()) throw Error('Cannot verify URL handler');
   console.log('已注册当前用户的启动入口。不会开机自启。');
+  await stopRunningBridge(token);
   if (!process.argv.includes('--quiet')) console.log('本地配对令牌（仅填入本地方案，请勿分享）\n' + token);
 }

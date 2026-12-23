@@ -293,7 +293,7 @@ async function viaFetch(req: HttpRequest, body: string | FormData | undefined, s
     status: res.status,
     statusText: res.statusText,
     ...payload,
-    finalUrl: res.url,
+    finalUrl: res.url || req.url,
     retryAfter: res.headers?.get('Retry-After') ?? undefined,
   };
 }
@@ -374,7 +374,7 @@ async function viaGm(req: HttpRequest, body: string | FormData | undefined, sign
           ...(req.responseType === 'arraybuffer'
             ? { text: '', bytes: r.response instanceof ArrayBuffer ? r.response : undefined }
             : { text: r.responseText ?? '' }),
-          finalUrl: r.finalUrl ?? req.url,
+          finalUrl: r.finalUrl || req.url,
           retryAfter: /^retry-after:[ \t]*([^\r\n]+)/im.exec(r.responseHeaders ?? '')?.[1]?.trim(),
         });
       },

@@ -18,9 +18,10 @@
 
 import { describe, it, assert, assertEqual, assertDeepEqual } from '../harness.ts';
 import { clearAll, write } from '../../src/common/core/storage.ts';
-import { resetRegistry as resetSettings, registerToggles, setEnabled } from '../../src/common/core/settings.ts';
+import { resetQueueForTest, setIntervalMs } from '../../src/common/core/http.ts';
+import { resetRegistry as resetSettings, registerToggles, setEnabled, setValue } from '../../src/common/core/settings.ts';
 import { BKXK_STORE_KEY } from '../../src/sites/bkxk/legacy.ts';
-import { BKXK_TOGGLES, SITE_ID, TOGGLE } from '../../src/sites/bkxk/settings.ts';
+import { BKXK_TOGGLES, registerBkxkSettings, SITE_ID, TOGGLE, VALUE } from '../../src/sites/bkxk/settings.ts';
 import type { TaskItem, TaskStore } from '../../src/sites/bkxk/list-model.ts';
 import {
   AUTH_MSG,
@@ -534,6 +535,65 @@ describe('bkxk 抢课引擎 —— 不发请求的那几条路径', () => {
     bindTaskPanel(panel);
     assertEqual(stopTasks(), false);
     assertEqual(toasts.length, 0);
+  });
+
+  it('等待期间 stopTasks 后立刻 startTasks 不会产生双循环重叠请求', async () => {
+    clearAll();
+    bootSettings();
+    registerBkxkSettings();
+    setValue(SITE_ID, VALUE.RETRY_INTERVAL_MS, '20');
+    resetQueueForTest();
+    setIntervalMs(0);
+    __resetTaskRuntime();
+    const globals = globalThis as Record<string, unknown>;
+    const previousPage = globals['unsafeWindow'];
+    const previousLocation = globals['location'];
+    let requests = 0;
+    const gate = { release: (): void => undefined };
+    const firstStarted = new Promise<void>((resolve) => {
+      globals['unsafeWindow'] = {
+        sessionStorage: {
+          getItem: (key: string) => key === 'studentInfo'
+            ? '{"code":"mock-student","electiveBatch":{"code":"mock-batch"}}'
+            : null,
+        },
+        fetch: async () => {
+          requests += 1;
+          if (requests === 1) {
+            resolve();
+            await new Promise<void>((done) => { gate.release = done; });
+          }
+          return new Response(JSON.stringify({ code: '2', msg: '已选人数超过课容量' }));
+        },
+      };
+    });
+    globals['location'] = { origin: 'https://mock.example' };
+    try {
+      bindTaskPanel(fakePanel().panel);
+      setEnabled(SITE_ID, TOGGLE.WRITE_API, true);
+      write(BKXK_STORE_KEY.TASKS, store(task({ id: 't1' })));
+      assertEqual(startTasks().ok, true);
+      await firstStarted;
+      assertEqual(stopTasks(), true);
+      assertEqual(startTasks().ok, true);
+      // 放行旧循环的第一次请求；旧 runId 已失效，不得再起第二轮或覆盖新循环状态
+      gate.release();
+      await new Promise((resolve) => setTimeout(resolve, 65));
+      assertEqual(isTaskRunning(), true, '新循环应仍在运行');
+      assert(requests >= 2, `至少应完成两次尝试，实际 ${String(requests)}`);
+      assertEqual(stopTasks(), true);
+      // 等待当前已入队的微任务/宏任务排空，之后不应再有残留循环发新请求
+      await new Promise((resolve) => setTimeout(resolve, 15));
+      const settledCount = requests;
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      assertEqual(requests, settledCount, '停止并排空后不得再有任何残留循环发请求');
+    } finally {
+      gate.release();
+      __resetTaskRuntime();
+      resetQueueForTest();
+      globals['unsafeWindow'] = previousPage;
+      globals['location'] = previousLocation;
+    }
   });
 });
 

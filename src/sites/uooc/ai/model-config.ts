@@ -12,22 +12,22 @@ import { copyText } from '../../../common/utils/clipboard.ts';
 import { backendName } from '../../../common/core/storage.ts';
 import { attachStepper, syncStepper } from '../../../common/ui/widgets/stepper.ts';
 import type { PanelApi, TabContext } from '../../types.ts';
-import { LOCAL_BRIDGE, testConnection, validateLlmEndpoint } from './llm.ts';
+import { LOCAL_BRIDGE, isLocalBridgeEndpoint, testConnection, validateLlmEndpoint } from './llm.ts';
 import {
   DEEPSEEK_FLASH, DEEPSEEK_MAX_LOCAL_INPUT, DEEPSEEK_MAX_OUTPUT, DEEPSEEK_ORIGIN, DEEPSEEK_PRO,
-  deepSeekFileExpired, deepSeekModel, deepSeekOptions, isDeepSeekEndpoint, THINKING_MODES,
+  deepSeekModel, deepSeekOptions, isDeepSeekEndpoint, THINKING_MODES,
 } from './deepseek.ts';
-import { localControls } from './local-controls.ts';
-import { fetchExamCourse } from './paper.ts';
+import { localControls, parseLocalModelSpec } from './local-controls.ts';
+import { mountCourseReferencePanel } from './course-reference-panel.ts';
 import { mountDeepSeekTools } from './deepseek-tools-panel.ts';
-import { deleteDeepSeekFile } from './deepseek-tools.ts';
 import { cleanExpiredReferences } from './reference-cleanup.ts';
 import {
   activeAiProfile, aiConfig, aiProfiles, aiProfileSecret, exportAiProfiles,
-  courseReferenceFile, courseReferenceText, courseReferenceTextExpiry, referenceCourseId, referenceCourseFromUrl, removeAiProfile,
-  removeReferenceFileBindings, saveAiProfile, selectAiProfile, setCourseReferenceFile, setCourseReferenceText, trackReferenceFile,
+  removeAiProfile, saveAiProfile, selectAiProfile, trackReferenceFile,
 } from '../settings.ts';
 import type { AiProfile } from '../settings.ts';
+
+export { currentExamId } from './course-reference-panel.ts';
 
 /** 【AI 作答】页里「模型配置」下拉框所在区块的 id（`activateTab` 锚点用它定位） */
 export const AI_MODEL_CONFIG_ANCHOR = 'sztb-ai-model-config';
@@ -99,21 +99,9 @@ function hint(text = '', live = false): HTMLDivElement {
   return el('div', { class: 'sztb-field-desc', text, attrs: live ? { role: 'status' } : {} });
 }
 
-/** 试卷链接只用于匹配当前页，不能直接作为课程 ID 或请求地址。 */
-export function currentExamId(value: string, page: Pick<Location, 'origin' | 'pathname'>): string | null {
-  const tid = /^\/home\/exam\/(\d+)\/?$/.exec(page.pathname)?.[1];
-  if (!tid) return null;
-  try {
-    const url = new URL(value.trim());
-    return url.origin === page.origin && !url.username && !url.password &&
-      url.pathname.replace(/\/$/, '') === `/home/exam/${tid}` ? tid : null;
-  } catch {
-    return null;
-  }
-}
-
 export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void {
   let profile = activeAiProfile();
+  let savedKey = aiProfileSecret(profile.id, profile.baseUrl);
   let creating = false;
   let dirty = false;
   editorDirty = false;
@@ -125,23 +113,6 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
   let test: AbortController | undefined;
   let hideKeyTimer: number | undefined;
   let disposed = false;
-  const courseLink = input('course-link', 'url', { placeholder: '粘贴当前试卷或课程学习页链接', autocomplete: 'off' });
-  const identify = button('识别当前课程', () => {
-    courseLink.value = location.origin + location.pathname;
-    onCourseInput();
-  });
-  const courseLinkField = field('目标课程', courseLink, identify);
-  let lookup: AbortController | undefined;
-  let resolved: { id: string; name: string } | null = null;
-  const courseTarget = hint('', true);
-  let linkPage = location.href;
-  const isExamPage = () => /^\/home\/exam\/\d+\/?$/.test(location.pathname);
-  function targetCourseId(): string | null {
-    return isExamPage() && location.href === linkPage
-      ? resolved?.id ?? referenceCourseFromUrl(courseLink.value) : referenceCourseId();
-  }
-  let courseId = targetCourseId();
-  let deletingFile = false;
 
   const profileSelect = el('select', { class: 'sztb-select', attrs: { id: 'sztb-ai-profile' } });
   const name = input('name', 'text', { maxlength: '40' });
@@ -170,122 +141,8 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
   const context = el('textarea', {
     class: 'sztb-input', attrs: { id: 'sztb-ai-context', placeholder: '粘贴正文，文件名或路径不会导入文档', rows: 4, maxlength: DEEPSEEK_MAX_LOCAL_INPUT },
   });
-  const courseText = el('textarea', {
-    class: 'sztb-input', attrs: { id: 'sztb-ai-course-text', rows: 4, maxlength: DEEPSEEK_MAX_LOCAL_INPUT },
-  });
-  courseText.value = courseReferenceText(courseId);
-  const courseTextStatus = hint('', true);
-  const courseTextExpiry = hint();
-  const courseTextField = el('div', { class: 'sztb-field' },
-    el('label', { class: 'sztb-field-label', text: '课程文字资料', attrs: { for: courseText.id } }),
-    courseText,
-    el('div', { class: 'sztb-toolbar' },
-      button('保存课程资料', () => {
-        if (courseId === null || courseId !== targetCourseId() || !isDeepSeekEndpoint(baseUrl.value)) return;
-        try {
-          setCourseReferenceText(courseId, courseText.value);
-          updatePreview();
-          courseTextStatus.textContent = courseText.value.trim() ? '课程文字资料已保存' : '课程文字资料已清除';
-        } catch {
-          courseTextStatus.textContent = '无法保存课程文字资料，请检查脚本存储设置';
-        }
-      }),
-      button('复制方案资料到本课程', () => {
-        if (!context.value.trim()) {
-          courseTextStatus.textContent = '当前方案没有文字资料可以复制';
-          return;
-        }
-        const combined = [...new Set([courseText.value.trim(), context.value.trim()].filter(Boolean))].join('\n\n');
-        if (combined.length > courseText.maxLength) {
-          courseTextStatus.textContent = '复制后会超过资料长度上限，请先缩短文字';
-          return;
-        }
-        courseText.value = combined;
-        courseTextStatus.textContent = '请点击「保存课程资料」';
-      }),
-    ),
-    hint('当前课程的测验和独立作业共用，保存后有效期 180 天。清空后保存即可移除。'),
-    courseTextExpiry,
-    courseTextStatus,
-  );
   const modelHint = hint();
-  const fileHint = hint();
-  const fileStatus = hint('', true);
-  const removeFile = button('解除课程绑定', () => {
-    if (courseId === null || courseId !== targetCourseId()) return;
-    try {
-      setCourseReferenceFile(courseId);
-      updatePreview();
-      fileStatus.textContent = '已解除当前课程绑定，文件仍留在 DeepSeek。';
-    } catch {
-      fileStatus.textContent = '无法解除课程绑定，请检查脚本存储设置。';
-    }
-  });
-  const deleteFile = button('删除云端文件', () => {
-    if (deletingFile || courseId === null || courseId !== targetCourseId()) return;
-    const targetCourse = courseId;
-    const file = courseReferenceFile(targetCourse);
-    if (file === undefined || !isDeepSeekEndpoint(baseUrl.value)) return;
-    const key = draftKey({ ...profile, baseUrl: baseUrl.value.trim() });
-    if (!key) {
-      fileStatus.textContent = '请先填写当前 DeepSeek 账号的 API Key。';
-      return;
-    }
-    deletingFile = true;
-    updatePreview();
-    void (async () => {
-      try {
-        const confirmed = await ctx.host.confirm({
-          title: '删除 DeepSeek 云端文件？',
-          body: `将永久删除「${file.name}」并解除使用该文件的课程绑定。`,
-          confirmText: '永久删除',
-          danger: true,
-        });
-        if (!confirmed || disposed || targetCourse !== targetCourseId() ||
-          courseReferenceFile(targetCourse)?.id !== file.id ||
-          !isDeepSeekEndpoint(baseUrl.value) || key !== draftKey({ ...profile, baseUrl: baseUrl.value.trim() })) return;
-        fileStatus.textContent = '正在删除云端文件…';
-        await deleteDeepSeekFile(file.id, key);
-        try {
-          removeReferenceFileBindings(file.id);
-        } catch {
-          throw new Error('云端文件已删除，本机绑定清理失败，请手动解除课程绑定');
-        }
-        if (!disposed && courseId === targetCourse) fileStatus.textContent = '云端文件已删除，相关课程绑定已解除。';
-      } catch (err) {
-        if (!disposed && courseId === targetCourse) {
-          fileStatus.textContent = err instanceof Error ? err.message : '无法确认云端文件是否删除。';
-        }
-      } finally {
-        deletingFile = false;
-        if (!disposed) updatePreview();
-      }
-    })();
-  });
-  const uploadFile = button('上传作答参考文件', () => {
-    if (courseId !== null && courseId === targetCourseId()) tools.openUpload();
-  });
-  const fileActions = el('div', { class: 'sztb-toolbar' }, uploadFile, removeFile, deleteFile);
   const contextHint = hint('', true);
-  const advanced = el('details', { class: 'sztb-field' },
-    el('summary', { text: 'DeepSeek 思考与上下文' }),
-    field('思考强度', thinking),
-    checkboxRow(search, '联网搜索'),
-    checkboxRow(readUrl, '阅读参考资料里的公开链接'),
-    modelHint,
-    field('最大输出 Token', maxTokensStepper),
-    field('文本输入上限（字符）', inputLimitStepper),
-    el('div', { class: 'sztb-field-label', text: '作答参考文件' }),
-    courseLinkField,
-    courseTarget,
-    fileHint,
-    fileActions,
-    fileStatus,
-    courseTextField,
-    el('label', { class: 'sztb-field-label', text: '作答参考资料（纯文本）', attrs: { for: context.id } }),
-    context,
-    contextHint,
-  );
   const endpointHint = hint();
   endpointHint.id = 'sztb-ai-endpoint-hint';
   const keyHint = hint();
@@ -309,22 +166,37 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
       markDirty();
       return true;
     },
-    (file) => {
-      if (deletingFile) return '请等待云端文件删除完成';
-      if (courseId === null || courseId !== targetCourseId()) return '请先确认目标课程，再上传并绑定文件';
-      if (!isDeepSeekEndpoint(baseUrl.value) || deepSeekModel(model.value.trim()) !== DEEPSEEK_FLASH) {
-        return '请将模型设为 deepseek-flash 后绑定文件';
-      }
-      try {
-        setCourseReferenceFile(courseId, file);
-        advanced.open = true;
-        updatePreview();
-        return null;
-      } catch {
-        return '无法保存课程文件，请检查脚本存储设置';
-      }
-    },
+    (file) => courseRef.attachFile(file),
     trackReferenceFile,
+  );
+  const courseRef = mountCourseReferencePanel({
+    host: ctx.host,
+    getBaseUrl: () => baseUrl.value,
+    isFlash: () => deepSeekModel(model.value.trim()) === DEEPSEEK_FLASH,
+    getContextValue: () => context.value,
+    getDraftKey: (draftBaseUrl) => draftKey({ ...profile, baseUrl: draftBaseUrl }),
+    openAdvanced: () => { advanced.open = true; },
+    onUploadRequest: () => tools.openUpload(),
+    onCourseChange: () => tools.reset(),
+  });
+  const advanced = el('details', { class: 'sztb-field' },
+    el('summary', { text: 'DeepSeek 思考与上下文' }),
+    field('思考强度', thinking),
+    checkboxRow(search, '联网搜索'),
+    checkboxRow(readUrl, '阅读参考资料里的公开链接'),
+    modelHint,
+    field('最大输出 Token', maxTokensStepper),
+    field('文本输入上限（字符）', inputLimitStepper),
+    el('div', { class: 'sztb-field-label', text: '作答参考文件' }),
+    courseRef.courseLinkField,
+    courseRef.courseTarget,
+    courseRef.fileHint,
+    courseRef.fileActions,
+    courseRef.fileStatus,
+    courseRef.courseTextField,
+    el('label', { class: 'sztb-field-label', text: '作答参考资料（纯文本）', attrs: { for: context.id } }),
+    context,
+    contextHint,
   );
 
   function concealKey(): void {
@@ -338,11 +210,16 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
   }
 
   function selectedKey(): string {
-    return creating ? '' : aiProfileSecret(profile.id, profile.baseUrl);
+    return savedKey;
   }
 
   const modelField = field('模型 ID', model);
-  const localUi = localControls(model, () => apiKey.value.trim() || (removeKey ? '' : selectedKey()), markDirty);
+  const localUi = localControls(
+    model,
+    () => apiKey.value.trim() || (removeKey ? '' : selectedKey()),
+    markDirty,
+    () => updatePreview(),
+  );
 
   function updatePreview(): void {
     const endpoint = validateLlmEndpoint(baseUrl.value);
@@ -361,47 +238,40 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     const selected = deepSeekModel(raw);
     const flash = selected === DEEPSEEK_FLASH;
     advanced.hidden = !official;
-    courseTextField.hidden = courseId === null;
     tools.node.hidden = !official;
     search.disabled = readUrl.disabled = official && !flash;
     thinking.disabled = official && !flash && selected !== DEEPSEEK_PRO;
     const local = endpoint.url === LOCAL_BRIDGE + '/chat/completions';
     modelField.hidden = local;
+    if (local) {
+      if (concurrency.value !== '1') {
+        concurrency.value = '1';
+      }
+      concurrency.disabled = true;
+      syncStepper(concurrency);
+    } else if (concurrency.disabled) {
+      concurrency.disabled = false;
+      syncStepper(concurrency);
+    }
     const canSee = localUi.sync(local);
     vision.disabled = (official && selected === DEEPSEEK_PRO) || (local && !canSee);
     if (local) {
+      const { provider: localProvider } = parseLocalModelSpec(raw);
       keyHint.textContent = '填写本地安装器或启动器显示的配对令牌，无需提供平台 API Key。';
-      endpointHint.textContent = raw.split(':')[0] === 'codex'
-        ? 'Codex CLI · 可勾选题图，最多 4 张，每张 512 KiB。内容将发送给所选云端模型。'
-        : 'Antigravity CLI · 仅支持文字。内容将发送给所选云端模型。';
+      endpointHint.textContent = localProvider === 'codex'
+        ? 'Codex CLI · 并发固定为 1；可勾选题图，最多 4 张，每张 512 KiB。内容将发送给所选云端模型。'
+        : 'Antigravity CLI · 并发固定为 1；仅支持文字。内容将发送给所选云端模型。';
     }
-    const referenceFile = courseReferenceFile(courseId);
-    const textExpiry = courseReferenceTextExpiry(courseId);
-    courseTextExpiry.textContent = textExpiry === undefined ? '' : `到期日期：${new Date(textExpiry).toLocaleDateString()}`;
-    courseLinkField.hidden = !isExamPage();
-    courseTarget.style.display = isExamPage() ? '' : 'none';
-    identify.disabled = lookup !== undefined || deletingFile;
-    courseTarget.textContent = lookup ? '正在向优课查询所属课程…'
-      : courseId !== null ? `目标课程：${resolved?.name || ''}（ID ${courseId}）。绑定将替换该课原有文件引用。`
-      : currentExamId(courseLink.value, location) ? '优课未返回匹配的课程，请重试或粘贴课程学习页链接。'
-      : courseLink.value.trim() ? '请使用当前试卷或课程学习页的完整网址。'
-      : '可直接识别当前课程，无需填写链接。也可以粘贴课程学习页网址。';
-    fileActions.style.display = courseId === null ? 'none' : '';
+    courseRef.update({
+      baseUrl: baseUrl.value,
+      flash,
+      contextValue: context.value,
+      openAdvanced: () => { advanced.open = true; },
+    });
+    const courseId = courseRef.currentCourseId();
     contextHint.textContent = /^[^\r\n]+\.(?:pdf|docx?|pptx?)$/i.test(context.value.trim())
       ? '这里只输入了文字，未读取文档内容。请使用上方的文件上传功能。'
       : '这里的文字随模型方案跨课程使用。' + (courseId === null ? '' : '仅供本课使用的内容请填入「课程文字资料」。');
-    uploadFile.disabled = deletingFile || !flash || courseId === null;
-    removeFile.hidden = referenceFile === undefined;
-    deleteFile.hidden = referenceFile === undefined;
-    removeFile.disabled = deleteFile.disabled = deletingFile;
-    fileHint.textContent = courseId === null
-      ? isExamPage() ? ''
-        : '请在对应课程的学习页管理文件。'
-      : !flash && referenceFile === undefined ? '上传文件需要 DeepSeek Flash，当前模型不支持。'
-      : referenceFile === undefined ? '当前课程尚未绑定文件。可上传 PDF、Word 或 PPT。'
-        : deepSeekFileExpired(referenceFile) ? `${referenceFile.name} 已过期，请重新上传或移除。`
-          : `${referenceFile.name} · 已绑定当前课程${flash ? '' : '，切换至 DeepSeek Flash 后启用'}` +
-            (referenceFile.expiresAt === undefined ? '' : ` · ${new Date(referenceFile.expiresAt).toLocaleDateString()} 到期`);
     modelHint.textContent = !flash ? '联网搜索和阅读链接适用于 deepseek-flash。'
       : raw !== selected ? `此旧模型 ID 会按 deepseek-flash 请求。`
       : search.checked || readUrl.checked ? '联网工具开启时，兼容文本协议会替代接口 JSON 模式。' : '';
@@ -415,11 +285,12 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
   }
 
   function load(next: AiProfile): void {
-    fileStatus.textContent = '';
+    courseRef.clearFileStatus();
     cancelTest();
     tools.reset();
     concealKey();
     profile = next;
+    savedKey = creating ? '' : aiProfileSecret(next.id, next.baseUrl);
     setDirty(creating);
     removeKey = false;
     profileSelect.replaceChildren(...aiProfiles().map((item) => el('option', {
@@ -432,7 +303,7 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     model.value = next.model;
     apiKey.value = '';
     timeout.value = String(next.timeoutMs / 1000);
-    concurrency.value = String(next.concurrency);
+    concurrency.value = isLocalBridgeEndpoint(next.baseUrl) ? '1' : String(next.concurrency);
     format.value = next.responseFormat;
     vision.checked = next.vision;
     thinking.value = next.deepSeek?.thinking ?? 'auto';
@@ -724,55 +595,6 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     tools.node,
   ));
   load(profile);
-  function resetLookup(): void {
-    lookup?.abort();
-    lookup = undefined;
-    resolved = null;
-  }
-
-  function onCourseInput(): void {
-    resetLookup();
-    linkPage = location.href;
-    const tid = currentExamId(courseLink.value, location);
-    if (!tid) {
-      updateCourse();
-      return;
-    }
-    const controller = new AbortController();
-    lookup = controller;
-    updateCourse();
-    void fetchExamCourse(tid, controller.signal).then(course => {
-      if (lookup === controller && linkPage === location.href) resolved = course;
-    }).catch(error => {
-      if (!controller.signal.aborted) fileStatus.textContent = String(error);
-    }).finally(() => {
-      if (lookup !== controller) return;
-      lookup = undefined;
-      updateCourse();
-    });
-  }
-
-  function updateCourse(): void {
-    if (linkPage !== location.href) {
-      resetLookup();
-      courseLink.value = '';
-      linkPage = location.href;
-    }
-    const next = targetCourseId();
-    if (next === courseId) {
-      updatePreview();
-      return;
-    }
-    courseId = next;
-    courseText.value = courseReferenceText(next);
-    courseTextStatus.textContent = '';
-    fileStatus.textContent = '';
-    tools.reset();
-    updatePreview();
-  }
-  courseLink.addEventListener('input', onCourseInput);
-  window.addEventListener('hashchange', updateCourse);
-  window.addEventListener('popstate', updateCourse);
   const stopProfileViews = subscribeAiProfileViews(() => {
     if (disposed || dirty) return;
     const active = activeAiProfile();
@@ -784,11 +606,9 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
   return () => {
     disposed = true;
     localUi.dispose();
-    resetLookup();
+    courseRef.dispose();
     editorDirty = false;
     stopProfileViews();
-    window.removeEventListener('hashchange', updateCourse);
-    window.removeEventListener('popstate', updateCourse);
     tools.reset();
     cancelTest();
     concealKey();

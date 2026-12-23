@@ -43,7 +43,9 @@ test('timeout cancels provider and frees the slot', async t => {
     throw Error('aborted');
   }, 100);
   const first = send('codex', 'wait');
-  assert.equal((await send('antigravity', 'wait')).status, 429);
+  const busyRes = await send('antigravity', 'wait');
+  assert.equal(busyRes.status, 429);
+  assert.equal(busyRes.headers.get('retry-after'), '2');
   assert.equal((await first).status, 504);
   assert.equal((await send('codex', 'next')).status, 200);
 });
@@ -81,4 +83,44 @@ test('authenticated discovery, model dispatch and explicit effort validation', a
   assert.equal((await send('codex:example:high')).status, 400);
   assert.equal((await send('codex:--invalid')).status, 400);
   assert.equal((await (await send('codex:example:low')).json()).choices[0].message.content, 'example/low');
+});
+
+test('parseAntigravityResult locates last result event and validates status', async () => {
+  const { parseAntigravityResult } = await import('../tools/local-bridge.mjs');
+  const stream = [
+    '{"event":"progress","data":{}}',
+    '{"event":"result","result":{"status":"SUCCESS","response":"  final answer  "}}',
+    '{"event":"telemetry","duration":12}',
+  ].join('\n');
+  assert.equal(parseAntigravityResult(stream), 'final answer');
+  assert.throws(() => parseAntigravityResult('{"event":"result","result":{"status":"ERROR","response":"bad"}}'));
+  assert.throws(() => parseAntigravityResult('{"event":"result","result":{"status":"SUCCESS","response":"   "}}'));
+  assert.throws(() => parseAntigravityResult('{"event":"progress"}'));
+});
+
+test('parseModels deduplicates and sorts efforts canonically', async () => {
+  const { parseModels } = await import('../tools/local-bridge.mjs');
+  const agy = parseModels('antigravity', [
+    'foo-high\t\tFoo (High)',
+    'foo-low\tFoo (Low)',
+    'foo-high\tFoo (High)',
+    'foo-medium\tFoo (Medium)',
+  ].join('\n'));
+  assert.equal(agy.length, 1);
+  assert.deepEqual(agy[0].efforts, ['low', 'medium', 'high']);
+});
+
+test('authenticated shutdown endpoint triggers callback only with valid token', async t => {
+  let stopped = 0;
+  const server = bridge('test', async () => 'ok', 1000, async () => [], () => { stopped += 1; });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const url = 'http://127.0.0.1:' + server.address().port + '/v1/shutdown';
+  assert.equal((await fetch(url, { method: 'POST', headers: { Authorization: 'Bearer wrong' } })).status, 401);
+  assert.equal(stopped, 0);
+  const ok = await fetch(url, { method: 'POST', headers: { Authorization: 'Bearer test' } });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), { ok: true });
+  assert.equal(stopped, 1);
 });

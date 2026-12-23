@@ -114,6 +114,30 @@ export function updateTasks(fn: (store: TaskStore) => TaskStore): TaskStore {
 // -------------------------------------------------------------- 运行状态
 
 let running = false;
+let runId = 0;
+let timer: ReturnType<typeof setTimeout> | null = null;
+let wake: (() => void) | null = null;
+
+function interruptSleep(): void {
+  if (timer !== null) {
+    clearTimeout(timer);
+    timer = null;
+  }
+  const w = wake;
+  wake = null;
+  if (w !== null) w();
+}
+
+function sleepInterruptible(ms: number): Promise<void> {
+  return new Promise<void>((resolve) => {
+    wake = resolve;
+    timer = setTimeout(() => {
+      timer = null;
+      wake = null;
+      resolve();
+    }, ms);
+  });
+}
 
 export function isTaskRunning(): boolean {
   return running;
@@ -158,9 +182,11 @@ export function startTasks(): StartResult {
   }
 
   running = true;
+  runId += 1;
+  const myRun = runId;
   log.info(`开始抢课，任务数 ${String(list.length)}`);
   panel?.toast(`开始抢课（${String(list.length)} 条）`, 'success');
-  void loop();
+  void loop(myRun);
   return { ok: true, reason: '', count: list.length };
 }
 
@@ -174,6 +200,8 @@ export function startTasks(): StartResult {
 export function stopTasks(): boolean {
   if (!running) return false;
   running = false;
+  runId += 1;
+  interruptSleep();
 
   const before = loadTaskStore();
   const after = slimTasks(before);
@@ -186,17 +214,11 @@ export function stopTasks(): boolean {
   return true;
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise<void>((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-
 // -------------------------------------------------------------- 循环
 
-async function loop(): Promise<void> {
+async function loop(myRun: number): Promise<void> {
   try {
-    while (running) {
+    while (running && myRun === runId) {
       if (activeTasks(loadTaskStore().items).length === 0) {
         running = false;
         log.info('全部任务已结束');
@@ -204,29 +226,30 @@ async function loop(): Promise<void> {
         return;
       }
 
-      await round();
+      await round(myRun);
 
-      if (!running) return;
+      if (!running || myRun !== runId) return;
 
       // 间隔只在**轮与轮之间**；一轮内的多条任务无额外等待（旧仓库 `tasks.js:349-363`）
       const iv = clampLimit('retryIntervalMs', getValue<unknown>(SITE_ID, VALUE.RETRY_INTERVAL_MS));
-      await sleep(iv);
+      await sleepInterruptible(iv);
     }
   } catch (err) {
+    if (myRun !== runId) return;
     // 循环里的意外异常必须让 running 落回 false，否则界面永远显示「抢课中」
     running = false;
     log.error('抢课循环异常结束', err);
     panel?.toast('抢课循环异常，已停止（详见日志）', 'error');
   } finally {
-    notify();
+    if (myRun === runId) notify();
   }
 }
 
 /** 跑一轮：快照 → 串行逐条 attempt，每条之前重查 enabled（用户可能中途取消勾选） */
-async function round(): Promise<void> {
+async function round(myRun: number): Promise<void> {
   const list = activeTasks(loadTaskStore().items);
   for (const snapshot of list) {
-    if (!running) return;
+    if (!running || myRun !== runId) return;
     const cur = byId(loadTaskStore(), snapshot.id);
     if (cur === null || !cur.enabled) continue;
     await attempt(cur);
@@ -340,6 +363,8 @@ async function attempt(task: TaskItem): Promise<void> {
  */
 export function __resetTaskRuntime(): void {
   running = false;
+  runId += 1;
+  interruptSleep();
   panel = null;
   listeners.clear();
 }

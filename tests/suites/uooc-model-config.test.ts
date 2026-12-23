@@ -7,6 +7,7 @@ import {
   currentExamId, AI_MODEL_CONFIG_ANCHOR, INVALID_MODEL_CONFIG_MESSAGE,
   revealInvalidModelConfig, subscribeAiProfileViews, syncAiProfileViews,
 } from '../../src/sites/uooc/ai/model-config.ts';
+import { parseLocalModelSpec } from '../../src/sites/uooc/ai/local-controls.ts';
 import type { PanelApi } from '../../src/sites/types.ts';
 
 describe('uooc/ai · 模型配置失效提醒', () => {
@@ -78,5 +79,25 @@ describe('当前试卷链接识别', () => {
       assertDeepEqual(currentExamId(link, page), null);
     }
     assertDeepEqual(currentExamId(url, { ...page, pathname: '/home/learn/new/123' }), null);
+  });
+
+  it('兼容 /exam/<tid> 与 /exam/paper?tid=<tid>，拒绝不匹配的编号或跨源链接', () => {
+    const origin = 'https://www.uooc.net.cn';
+    assertDeepEqual(currentExamId(origin + '/exam/456', { origin, pathname: '/exam/456' }), '456');
+    assertDeepEqual(currentExamId(origin + '/exam/paper?cid=1&tid=789', {
+      origin, pathname: '/exam/paper', search: '?tid=789',
+    }), '789');
+    assertDeepEqual(currentExamId(origin + '/exam/paper?cid=1&tid=999', {
+      origin, pathname: '/exam/paper', search: '?tid=789',
+    }), null);
+    assertDeepEqual(currentExamId('https://other.example/exam/456', { origin, pathname: '/exam/456' }), null);
+  });
+});
+
+describe('本地模型标识解析', () => {
+  it('规范化合法服务商，并将非本地模型名归一回默认 codex', () => {
+    assertDeepEqual(parseLocalModelSpec('codex:gpt-5:high'), { provider: 'codex', slug: 'gpt-5', effort: 'high' });
+    assertDeepEqual(parseLocalModelSpec('antigravity:gemini:low'), { provider: 'antigravity', slug: 'gemini', effort: 'low' });
+    assertDeepEqual(parseLocalModelSpec('deepseek-flash'), { provider: 'codex', slug: '', effort: '' });
   });
 });

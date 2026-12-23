@@ -12,13 +12,19 @@ export const MONITOR_TAB_CSS = `
 .sztb-bkxk-mo-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 6px 8px;
-  border-radius: 6px;
+  gap: 5px;
+  padding: 8px 9px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--sztb-border);
+  border-left: 3px solid var(--sztb-border-strong);
+  background: var(--sztb-surface);
 }
 
+.sztb-bkxk-mo-item:last-child { margin-bottom: 0; }
+
 .sztb-bkxk-mo-item:hover {
-  background: var(--sztb-bg-alt);
+  border-color: var(--sztb-border-strong);
 }
 
 .sztb-bkxk-mo-top {
@@ -105,7 +111,8 @@ export const MONITOR_TAB_CSS = `
 /* 警示条：红色左边线（写开关未开 / 登录态失效） */
 .sztb-bkxk-mo-warn {
   border-left-color: var(--sztb-danger);
-  color: var(--sztb-danger);
+  color: var(--sztb-danger-text);
+  background: var(--sztb-danger-bg);
 }
 
 .sztb-bkxk-mo-hit {

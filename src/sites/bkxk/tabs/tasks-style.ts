@@ -13,13 +13,19 @@ export const TASKS_TAB_CSS = `
 .sztb-bkxk-tk-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 6px 8px;
-  border-radius: 6px;
+  gap: 5px;
+  padding: 8px 9px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--sztb-border);
+  border-left: 3px solid var(--sztb-border-strong);
+  background: var(--sztb-surface);
 }
 
+.sztb-bkxk-tk-item:last-child { margin-bottom: 0; }
+
 .sztb-bkxk-tk-item:hover {
-  background: var(--sztb-bg-alt);
+  border-color: var(--sztb-border-strong);
 }
 
 .sztb-bkxk-tk-top {
@@ -125,7 +131,8 @@ export const TASKS_TAB_CSS = `
 /* 失败原因 / 登录态失效：红色左边线，与「自定义课程」的警示条同款 */
 .sztb-bkxk-tk-warn {
   border-left-color: var(--sztb-danger);
-  color: var(--sztb-danger);
+  color: var(--sztb-danger-text);
+  background: var(--sztb-danger-bg);
 }
 
 .sztb-bkxk-tk-ok {

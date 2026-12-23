@@ -23,6 +23,8 @@
  */
 
 import { scoped } from '../../common/core/log.ts';
+import { setActivity } from '../../common/core/activity.ts';
+import { sendSystemNotice } from '../../common/core/notify.ts';
 import { isEnabled } from '../../common/core/settings.ts';
 import type { PanelApi } from '../types.ts';
 
@@ -119,6 +121,7 @@ export function takeoverStart(host: PanelApi): void {
   }
   controller = new AbortController();
   const signal = controller.signal;
+  setActivity('uooc:takeover', { tabId: 'uooc:autoplay', label: 'UOOC 课程接管中', kind: 'running' });
   setStatus('接管中：正在读取课程目录…');
   void loop(host, signal).catch((err) => {
     if (controller?.signal !== signal) return;
@@ -142,6 +145,7 @@ export function takeoverStop(): void {
 /** 把「在跑」的状态收掉（不改状态行文字） */
 function release(): void {
   controller = null;
+  setActivity('uooc:takeover', null);
   setCourseProgress(null);
 }
 
@@ -162,6 +166,7 @@ async function fatal(host: PanelApi, status: string, body: string): Promise<void
   // `'warn'` 会让这条提示在右上角**常驻**（带「×」），错过了还能回头看
   setStatus(status, 'warn');
   log.warn(status);
+  sendSystemNotice('UOOC 接管已停止', status, { tag: 'uooc-takeover' });
   await host.alert({
     title: '接管已停止',
     body,
@@ -256,6 +261,7 @@ async function loop(host: PanelApi, signal: AbortSignal): Promise<void> {
     if (sum.done === sum.total) {
       release();
       setStatus('已停止 —— 全部任务点都完成了 🎉');
+      sendSystemNotice('UOOC 课程已完成', '当前课程的全部任务点已完成！', { tag: 'uooc-takeover' });
       log.info('全部任务点都完成了');
       return;
     }

@@ -31,6 +31,8 @@
  */
 
 import { scoped } from '../../../common/core/log.ts';
+import { setActivity } from '../../../common/core/activity.ts';
+import { sendSystemNotice } from '../../../common/core/notify.ts';
 import { pageOrSelf } from '../../../common/utils/page.ts';
 import type { PanelApi } from '../../types.ts';
 import { INVALID_MODEL_CONFIG_MESSAGE, revealInvalidModelConfig } from './model-config.ts';
@@ -386,6 +388,7 @@ export async function runQuizAnswer(
     ? controller.signal
     : AbortSignal.any([controller.signal, ownerSignal]);
   activeRun = controller;
+  setActivity('uooc:ai', { tabId: 'uooc:ai', label: 'AI 正在作答测验', kind: 'running' });
   const href = location.href;
   const frame = quizFrameOnPage(tid);
   let boundDoc: Document | null = null;
@@ -434,6 +437,7 @@ export async function runQuizAnswer(
     controller.abort();
     // 无论从哪条路出去（含提前 return 与抛错）都要把试卷遮罩收掉，否则会一直盖着
     quizOverlayClose();
+    setActivity('uooc:ai', null);
     activeRun = null;
     notifyRun();
   }
@@ -619,7 +623,7 @@ async function runQuizAnswerBody(
     filled, submitted: false, commit: null, retried: 0 };
   const incomplete = auditAnswers(all, run);
   const reportIncomplete = (count: number): void => {
-    const message = `已检查 ${all.length} 道题，${count} 道为空或未填完整。请在【监视】定位并补齐后提交。`;
+    const message = `已检查 ${all.length} 道题，${count} 道为空或未填完整。请在【答题审核】定位并补齐后提交。`;
     const held = monitorState().quiz?.questions.filter((q) => q.incomplete && q.status === 'review').length ?? 0;
     const details = [
       held > 0 ? `${held} 道已有建议，待核对后应用。` : '',
@@ -634,7 +638,7 @@ async function runQuizAnswerBody(
     return pendingResult;
   }
   if (!auto && intent !== 'submit') {
-    if (intent !== 'draft') quizPhase('reviewing', `已检查 ${all.length} 道题，全部已填写。请到【监视】核对答案，再决定是否提交`);
+    if (intent !== 'draft') quizPhase('reviewing', `已检查 ${all.length} 道题，全部已填写。请到【答题审核】核对答案，再决定是否提交`);
     return pendingResult;
   }
   const failure = summarizeFailures(failures);
@@ -644,7 +648,7 @@ async function runQuizAnswerBody(
   ];
   if (reviewCount > 0) bodyLines.push(`${reviewCount} 道题有待核对的建议。`);
   if (skippedKind > 0) bodyLines.push(`跳过 ${skippedKind} 道不支持的题型。`);
-  if (filled < todo.length) bodyLines.push(`有 ${todo.length - filled} 道没填进去（见【监视】页的逐题表）。`);
+  if (filled < todo.length) bodyLines.push(`有 ${todo.length - filled} 道没填进去（见【答题审核】页的逐题表）。`);
   if (failure !== '') bodyLines.push(failure);
   bodyLines.push('');
   bodyLines.push('点【开始提交】后，请手动完成站点验证码。验证成功后站点会继续提交，脚本会等待交卷结果。');
@@ -652,6 +656,7 @@ async function runQuizAnswerBody(
 
   checkVideoQuizClosed();
   quizPhase('confirming', `已填入 ${filled} 道，等你确认提交`);
+  sendSystemNotice('UOOC 测验待确认提交', `已填入 ${filled} 道题，请切回页面确认并完成验证。`, { tag: 'uooc-ai' });
   const confirmation = host.confirm({
     title: '答案已填好，确认提交？',
     body: bodyLines.join('\n'),
@@ -729,16 +734,15 @@ async function runQuizAnswerBody(
 
   if (commit !== null) {
     const passed = isCommitHttpOk(commit) && commit.verdict === 'pass';
-    quizEnd(
-      passed
-        ? `已通过（得分 ${commit.score}）`
-        : !isCommitHttpOk(commit)
-          ? `站点请求返回 HTTP ${commit.httpStatus}，请核对提交状态`
-          : commit.verdict === 'fail'
-          ? `仍未通过：${commit.message}`
-          : `提交完成，但读不懂站点回话：${commit.message}`,
-      passed ? 'success' : 'warn',
-    );
+    const resultMsg = passed
+      ? `已通过（得分 ${commit.score}）`
+      : !isCommitHttpOk(commit)
+        ? `站点请求返回 HTTP ${commit.httpStatus}，请核对提交状态`
+        : commit.verdict === 'fail'
+        ? `仍未通过：${commit.message}`
+        : `提交完成，但读不懂站点回话：${commit.message}`;
+    quizEnd(resultMsg, passed ? 'success' : 'warn');
+    sendSystemNotice('UOOC 测验已交卷', resultMsg, { tag: 'uooc-ai' });
   } else {
     quizEnd(first.submitted ? '已点击提交，站点结果未知' : '没有提交，请检查试卷上的提交按钮', 'warn');
   }

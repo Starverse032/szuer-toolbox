@@ -52,11 +52,13 @@ export const SITE_ID = 'uooc';
  * 写错一个字的后果不是报错，是那一组设置静默从所有入口消失。
  */
 export const GROUP = {
-  /** 播放器行为（U1/U2/U4） */
+  /** 播放器与视频弹题行为（二倍速 / 静音 / 防暂停 / 视频小题） */
   VIDEO: '视频',
-  /** 接管的等待参数（wait-before / hold-after / wait-timeout），渲染在【等待】页 */
+  /** 接管策略（遇到测验是否自动启动 AI） */
+  TAKEOVER: '接管',
+  /** 接管的等待参数（wait-before / hold-after / wait-timeout） */
   WAIT: '等待参数',
-  /** AI 作答（U6–U9） */
+  /** AI 作答辅助 */
   AI: 'AI 作答',
 } as const;
 
@@ -122,7 +124,7 @@ export const UOOC_TOGGLES: readonly SiteToggleDef[] = [
     desc: '视频弹题时自动选答案并点击确定。关闭后由你作答。',
     risk: 'irreversible',
     default: false,
-    group: GROUP.AI,
+    group: GROUP.VIDEO,
   },
   {
     id: TOGGLE.CAPTCHA_SOUND,
@@ -140,7 +142,7 @@ export const UOOC_TOGGLES: readonly SiteToggleDef[] = [
       '提交前会弹确认框，人机验证码要你手动点一下',
     risk: 'irreversible',
     default: false,
-    group: GROUP.AI,
+    group: GROUP.TAKEOVER,
   },
 ];
 

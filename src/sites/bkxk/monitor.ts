@@ -18,6 +18,8 @@
  */
 
 import { scoped } from '../../common/core/log.ts';
+import { setActivity } from '../../common/core/activity.ts';
+import { sendSystemNotice } from '../../common/core/notify.ts';
 import { read, write } from '../../common/core/storage.ts';
 import { getValue, isEnabled } from '../../common/core/settings.ts';
 import { PRIORITY } from '../../common/core/http.ts';
@@ -182,6 +184,7 @@ export function startPolling(): boolean {
   polling = true;
   runId += 1;
   const myRun = runId;
+  setActivity('bkxk:monitor', { tabId: 'bkxk:monitor', label: `余量监控中（${String(store.items.length)} 条）`, kind: 'running' });
   log.info(`开始监控轮询（${currentMode()}），监控项 ${String(store.items.length)} 条`);
   panel?.toast(`开始监控（${String(store.items.length)} 条）`, 'success');
   notify();
@@ -200,6 +203,7 @@ export function stopPolling(): boolean {
   polling = false;
   runId += 1;
   interruptSleep();
+  setActivity('bkxk:monitor', null);
   log.info('已停止监控轮询');
   panel?.toast('已停止监控轮询', 'info');
   notify();
@@ -220,6 +224,7 @@ async function loop(myRun: number): Promise<void> {
   } catch (err) {
     if (myRun !== runId) return;
     polling = false;
+    setActivity('bkxk:monitor', null);
     log.error('监控轮询异常结束', err);
     panel?.toast('监控轮询异常，已停止（详见日志）', 'error');
   } finally {
@@ -395,6 +400,7 @@ function noteAuthLost(kind: RespKind): boolean {
   stopPolling();
   log.error('登录态失效，已停止监控轮询');
   panel?.toast('登录态失效，已停止监控，请刷新页面重新登录', 'error');
+  sendSystemNotice('本科选课登录态已失效', '已停止余量监控，请刷新页面重新登录。', { tag: 'bkxk-auth' });
   // 全屏提示（用户 m00846 新需求 2）。本组件自己判重，重复调用只弹一个
   panel?.alertAuthExpired();
   return true;
@@ -415,6 +421,7 @@ async function afterCheck(res: PollResult): Promise<void> {
   const summary = hitSummaryText(res.hits, (tcId) => nameOf(withCount, tcId));
   log.info(`监控命中余量：${summary}`);
   panel?.toast(`发现余量：${summary}`, 'success');
+  sendSystemNotice('发现课程余量', summary, { tag: 'bkxk-monitor' });
 
   if (!isEnabled(SITE_ID, TOGGLE.WRITE_API)) {
     log.warn('监控命中余量，但写接口总开关未开启，只提醒不自动抢');
@@ -470,6 +477,7 @@ export async function grabNow(item: MonitorItem): Promise<GrabResult> {
       const name = item.courseName === '' ? item.teachingClassID : item.courseName;
       log.info(`监控自动抢成功 ${name}`);
       panel?.toast(`监控抢到：${name}`, 'success');
+      sendSystemNotice('监控自动抢课成功', name, { tag: 'bkxk-grab' });
       const removed = removeMonitorItem(loadMonitorStore(), item.teachingClassID);
       if (removed.removed) saveMonitorStore(removed.store);
       return { ok: true, reason: '' };
@@ -494,6 +502,7 @@ export function __resetMonitorRuntime(): void {
   polling = false;
   runId += 1;
   interruptSleep();
+  setActivity('bkxk:monitor', null);
   lastPollAt = null;
   pollCount = 0;
   panel = null;

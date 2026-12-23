@@ -19,6 +19,8 @@
  */
 
 import { scoped } from '../../common/core/log.ts';
+import { setActivity } from '../../common/core/activity.ts';
+import { sendSystemNotice } from '../../common/core/notify.ts';
 import { read, write } from '../../common/core/storage.ts';
 import { getValue, isEnabled } from '../../common/core/settings.ts';
 import { PRIORITY } from '../../common/core/http.ts';
@@ -184,6 +186,7 @@ export function startTasks(): StartResult {
   running = true;
   runId += 1;
   const myRun = runId;
+  setActivity('bkxk:tasks', { tabId: 'bkxk:tasks', label: `抢课中（${String(list.length)} 条）`, kind: 'running' });
   log.info(`开始抢课，任务数 ${String(list.length)}`);
   panel?.toast(`开始抢课（${String(list.length)} 条）`, 'success');
   void loop(myRun);
@@ -202,6 +205,7 @@ export function stopTasks(): boolean {
   running = false;
   runId += 1;
   interruptSleep();
+  setActivity('bkxk:tasks', null);
 
   const before = loadTaskStore();
   const after = slimTasks(before);
@@ -221,6 +225,7 @@ async function loop(myRun: number): Promise<void> {
     while (running && myRun === runId) {
       if (activeTasks(loadTaskStore().items).length === 0) {
         running = false;
+        setActivity('bkxk:tasks', null);
         log.info('全部任务已结束');
         panel?.toast('全部任务已结束', 'info');
         return;
@@ -238,6 +243,7 @@ async function loop(myRun: number): Promise<void> {
     if (myRun !== runId) return;
     // 循环里的意外异常必须让 running 落回 false，否则界面永远显示「抢课中」
     running = false;
+    setActivity('bkxk:tasks', null);
     log.error('抢课循环异常结束', err);
     panel?.toast('抢课循环异常，已停止（详见日志）', 'error');
   } finally {
@@ -326,6 +332,7 @@ async function attempt(task: TaskItem): Promise<void> {
     const name = task.courseName === '' ? task.teachingClassID : task.courseName;
     log.info(`抢课成功 ${name}`);
     panel?.toast(`抢课成功：${name}`, 'success');
+    sendSystemNotice('抢课成功', name, { tag: 'bkxk-grab' });
     return;
   }
 
@@ -333,9 +340,11 @@ async function attempt(task: TaskItem): Promise<void> {
     // 不停的话下一轮还会拿同一个失效 token 打服务器：空转 + 刷日志，
     // 而用户完全不知道要去重新登录（旧仓库 `tasks.js:294-303` / `monitor.js:149-154`）
     running = false;
+    setActivity('bkxk:tasks', null);
     finish(task.id, { status: TASK_STATUS.FAILED, lastMsg: AUTH_MSG, lastKind: TASK_KIND.AUTH });
     log.error('登录态失效，已停止全部任务');
     panel?.toast('登录态失效，已停止全部任务，请刷新页面重新登录', 'error');
+    sendSystemNotice('本科选课登录态已失效', '已停止全部抢课任务，请刷新页面重新登录。', { tag: 'bkxk-auth' });
     // 全屏提示（用户 m00846 新需求 2）：toast 只在面板里一闪而过，
     // 用户多半正盯着选课页面本身，会以为还在这儿抢着
     panel?.alertAuthExpired();
@@ -365,6 +374,7 @@ export function __resetTaskRuntime(): void {
   running = false;
   runId += 1;
   interruptSleep();
+  setActivity('bkxk:tasks', null);
   panel = null;
   listeners.clear();
 }

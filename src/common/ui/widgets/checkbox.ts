@@ -29,7 +29,10 @@ const RISK_TEXT: Record<Exclude<RiskLevel, 'safe'>, string> = {
 };
 
 export function createToggleRow(options: CheckboxOptions): HTMLElement {
-  const input = el('input', { attrs: { type: 'checkbox', id: `sztb-${options.id}` } });
+  const input = el('input', {
+    class: 'sztb-switch',
+    attrs: { type: 'checkbox', role: 'switch', id: `sztb-${options.id}` },
+  });
   input.checked = options.checked;
 
   const label = el('label', {
@@ -88,5 +91,5 @@ export function createToggleRow(options: CheckboxOptions): HTMLElement {
     })();
   });
 
-  return el('div', { class: 'sztb-row' }, input, main);
+  return el('div', { class: 'sztb-row sztb-row-switch' }, main, input);
 }

@@ -28,10 +28,9 @@ import { whenDomReady } from './common/utils/dom.ts';
 import { createPanel } from './common/ui/panel.ts';
 import type { PanelHandle, TabEntry } from './common/ui/panel.ts';
 import { COMMON_SITE_ID } from './common/ui/tab-order.ts';
-import { settingsTab, setSiteNameResolver, setOwnSettingsTabResolver } from './common/ui/tabs/settings.ts';
+import { settingsTab, setSiteNameResolver, setOwnSettingsTabResolver, setCurrentSiteIdResolver, setPanelResetHandler } from './common/ui/tabs/settings.ts';
 import { logTab } from './common/ui/tabs/log.ts';
-import { statusTab, setStatusProvider } from './common/ui/tabs/status.ts';
-import { loginTab, setCurrentSiteResolver } from './common/ui/tabs/login.ts';
+import { setStatusSnapshotProvider } from './common/core/diagnostics.ts';
 
 import { allAdapters, hasOwnSettingsTab, resolve, SUPPORTED_ROOT_DOMAINS } from './sites/registry.ts';
 import type { Resolution } from './sites/registry.ts';
@@ -61,7 +60,8 @@ function wireSites(): void {
   registerSites();
 
   setSiteNameResolver((siteId) => allAdapters().find((a) => a.id === siteId)?.name ?? siteId);
-  setCurrentSiteResolver(() => booted?.adapterId ?? null);
+  setCurrentSiteIdResolver(() => booted?.adapterId ?? null);
+  setPanelResetHandler(() => booted?.panel.resetLayout());
 
   // 公共【设置】页要靠它跳过「自己管设置」的站点（如 bkxk），否则同一个开关会出现两遍、
   // 还能从两个入口改。判定规则由 sites/registry 的 settingsTabId 约定给出。
@@ -87,8 +87,6 @@ let booted: Booted | null = null;
 const COMMON_TABS: readonly TabEntry[] = [
   { siteId: COMMON_SITE_ID, tab: settingsTab },
   { siteId: COMMON_SITE_ID, tab: logTab },
-  { siteId: COMMON_SITE_ID, tab: loginTab },
-  { siteId: COMMON_SITE_ID, tab: statusTab },
 ];
 
 /** 依据分派结果装配（或重装）悬浮窗 */
@@ -102,15 +100,17 @@ function boot(url: URL, res: Resolution): void {
   const siteTabs: TabEntry[] =
     adapter !== null ? adapter.tabs.map((tab) => ({ siteId: adapter.id, tab })) : [];
 
-  setStatusProvider(() => ({
+  setStatusSnapshotProvider(() => ({
     resolution: res.reason,
     adapterId: res.adapter?.id ?? null,
+    adapterName: res.adapter?.name ?? null,
     inject: res.inject,
     autoExpand: res.autoExpand,
     tabCount: siteTabs.length + COMMON_TABS.length,
     registeredAdapters: allAdapters().map((a) => a.id),
     buildTime: BUILD_TIME,
     version: VERSION,
+    buildNo: BUILD_NO,
   }));
   const panel = createPanel(baseCss, [...COMMON_TABS, ...siteTabs], { siteName: adapter?.name ?? null });
 

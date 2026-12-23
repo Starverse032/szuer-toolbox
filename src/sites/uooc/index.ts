@@ -27,29 +27,64 @@
  */
 
 import { scoped } from '../../common/core/log.ts';
+import { registerSiteDiagnostic } from '../../common/core/diagnostics.ts';
 import type { PanelApi, SiteAdapter } from '../types.ts';
 import { installUoocIntercept } from './intercept.ts';
 import { cleanExpiredReferences } from './ai/reference-cleanup.ts';
 import { noticeBind } from './notice.ts';
 import { registerGlobalSettingsSection } from '../../common/ui/tabs/settings.ts';
-import { SITE_ID, UOOC_TOGGLES, applyUoocSettings, registerUoocSettings } from './settings.ts';
+import { SITE_ID, UOOC_TOGGLES, activeAiProfile, aiConfig, applyUoocSettings, referenceCourseId, registerUoocSettings } from './settings.ts';
 import { mountModelConfig } from './ai/model-config.ts';
+import { isLocalBridgeEndpoint } from './ai/llm.ts';
+import { isDeepSeekEndpoint } from './ai/deepseek.ts';
+import { isQuizRunning, quizTidOnPage } from './ai/index.ts';
+import { takeoverStatus } from './takeover.ts';
 import { UOOC_AI_TAB } from './tabs/ai.ts';
 import { UOOC_AUTOPLAY_TAB } from './tabs/autoplay.ts';
 import { UOOC_MONITOR_TAB } from './tabs/monitor.ts';
-import { UOOC_VIDEO_TAB } from './tabs/video.ts';
-import { UOOC_WAIT_TAB } from './tabs/wait.ts';
 import { startVideoAssist } from './video.ts';
 import { startVideoQuiz } from './video-quiz.ts';
 
 const log = scoped('site/uooc');
 let cleanupTimer: number | null = null;
 
-// 「模型配置」编辑器已从【AI 作答】搬到公共【全局设置】标签页（2026-12-20 用户要求）；
-// 站点通过 common 的附加区块注册表把编辑器挂进去，不反向 import 公共标签页的内部实现。
+// 「模型配置」编辑器挂在公共【全局设置】标签页，并标记 `siteId` 防止在本科选课页串台。
 registerGlobalSettingsSection({
   id: 'uooc-ai-model-config',
+  siteId: SITE_ID,
   mount: (root, ctx) => mountModelConfig(root, ctx),
+});
+
+registerSiteDiagnostic(SITE_ID, () => {
+  const pageType = isOldVersionPage()
+    ? '旧版课程页'
+    : isNewVersionPage()
+      ? '新版课程页（未启用）'
+      : /^\/(?:home\/)?exam\//.test(location.pathname)
+        ? '独立考试/试卷页'
+        : '站内其他页面';
+  const cid = referenceCourseId();
+  const tid = quizTidOnPage();
+  const profile = activeAiProfile();
+  const usable = aiConfig() !== null;
+  const endpointType = isLocalBridgeEndpoint(profile.baseUrl)
+    ? '本地 CLI 桥接'
+    : isDeepSeekEndpoint(profile.baseUrl)
+      ? 'DeepSeek 官方'
+      : profile.baseUrl ? '兼容接口' : '未配置';
+  return {
+    loggedIn: usable ? true : 'unknown',
+    badge: isOldVersionPage() || tid !== null ? (usable ? '就绪' : '待配置模型') : '非学习页',
+    source: '当前页面路由与本地模型方案状态',
+    fields: [
+      { label: '页面类型', value: pageType },
+      { label: '课程 / 试卷', value: [cid ? `课程 ${cid}` : '', tid ? `试卷 ${tid}` : ''].filter(Boolean).join(' · ') || '未识别' },
+      { label: '当前模型方案', value: profile.name || '未命名', tone: usable ? 'ok' : 'warn' },
+      { label: '接口类型', value: endpointType },
+      { label: '课程接管', value: takeoverStatus().running ? '运行中' : '空闲', tone: takeoverStatus().running ? 'ok' : 'neutral' },
+      { label: 'AI 作答', value: isQuizRunning() ? '运行中' : '空闲', tone: isQuizRunning() ? 'ok' : 'neutral' },
+    ],
+  };
 });
 
 /**
@@ -115,7 +150,7 @@ export const uoocAdapter: SiteAdapter = {
   name: 'UOOC 优课联盟',
   hosts: HOSTS,
   pages: PAGES,
-  tabs: [UOOC_AUTOPLAY_TAB, UOOC_AI_TAB, UOOC_MONITOR_TAB, UOOC_VIDEO_TAB, UOOC_WAIT_TAB],
+  tabs: [UOOC_AUTOPLAY_TAB, UOOC_AI_TAB, UOOC_MONITOR_TAB],
   /**
    * 本站的设置**拆成了多个标签页**（视频 / 连播 / AI 作答 / 监视），没有任何一个 id
    * 能代表全部 ⇒ 必须显式声明，否则公共【设置】页会把同一批开关再渲染一遍。

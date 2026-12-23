@@ -26,23 +26,23 @@ export const BALL_SIZE = 44;
 /** 面板与视口边界的最小间距（拖动、缩放、展开钳制都用它） */
 export const VIEWPORT_MARGIN = 8;
 /** 首次出现时的面板尺寸 */
-export const DEFAULT_SIZE: { width: number; height: number } = { width: 344, height: 430 };
+export const DEFAULT_SIZE: { width: number; height: number } = { width: 384, height: 480 };
 /** 缩放下限 */
-export const MIN_SIZE: { width: number; height: number } = { width: 260, height: 180 };
+export const MIN_SIZE: { width: number; height: number } = { width: 290, height: 220 };
 
 /**
  * 标题栏高度 —— **与 style.css 的 `.sztb-head` 手工保持一致**
- * （上下 `padding: 8px` ×2 + 内容 22px，即 `.sztb-iconbtn` 的高度）。
+ * （固定 `height: 40px`）。
  */
-export const HEAD_HEIGHT = 37;
+export const HEAD_HEIGHT = 40;
 
 /**
  * 折叠按钮中心到面板右边缘的距离 —— 同样是从 CSS 反推：
- * `.sztb-head` 的 `padding-right: 10px` + 按钮宽 22px 的一半。
+ * `.sztb-head` 的 `padding-right: 10px` + 按钮宽 24px 的一半。
  *
  * ⚠️ 改样式必须同步改这两个常量，否则球会偏（差 1px 也看得出来）。
  */
-export const COLLAPSE_BTN_INSET = 21;
+export const COLLAPSE_BTN_INSET = 22;
 
 export function isPos(v: unknown): v is Pos {
   return (
@@ -91,4 +91,18 @@ export function clampToViewport(
     left: Math.min(Math.max(pos.left, VIEWPORT_MARGIN), maxLeft),
     top: Math.min(Math.max(pos.top, VIEWPORT_MARGIN), maxTop),
   };
+}
+
+/**
+ * 悬浮球贴边吸附：释放时距离左右边缘 ≤ `threshold` px，自动贴齐 `VIEWPORT_MARGIN`。
+ */
+export function snapBallToEdge(pos: Pos, viewportWidth: number, threshold = 24): Pos {
+  const rightEdge = Math.max(VIEWPORT_MARGIN, viewportWidth - BALL_SIZE - VIEWPORT_MARGIN);
+  if (pos.left - VIEWPORT_MARGIN <= threshold) {
+    return { left: VIEWPORT_MARGIN, top: pos.top };
+  }
+  if (rightEdge - pos.left <= threshold) {
+    return { left: rightEdge, top: pos.top };
+  }
+  return pos;
 }

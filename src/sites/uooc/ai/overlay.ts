@@ -88,31 +88,33 @@ const ROOT_CSS = [
   'flex-direction:column',
   'gap:10px',
   'padding:18px 20px',
-  'background:rgba(17,21,27,.9)',
-  'color:#f2f4f7',
-  'font:13px/1.55 -apple-system,"Segoe UI",system-ui,sans-serif',
+  'background:rgba(15,23,42,.86)',
+  'backdrop-filter:blur(10px)',
+  'color:#f1f5f9',
+  'font:13px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",system-ui,sans-serif',
 ].join(';');
 
 const HIDE_BTN_CSS = [
   'flex:none',
   'cursor:pointer',
-  'border:1px solid rgba(255,255,255,.35)',
-  'border-radius:6px',
-  'background:transparent',
-  'color:#f2f4f7',
-  'font:12.5px/1 inherit',
-  'padding:7px 12px',
+  'border:1px solid rgba(255,255,255,.28)',
+  'border-radius:7px',
+  'background:rgba(255,255,255,.08)',
+  'color:#f1f5f9',
+  'font:12px/1 inherit',
+  'padding:6px 11px',
 ].join(';');
 
-const BAR_CSS = 'height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden';
-const BAR_FILL_CSS = 'height:100%;width:0;background:#3b82f6;transition:width .2s ease';
+const BAR_CSS = 'height:7px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden';
+const BAR_FILL_CSS = 'height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#60a5fa,#3b82f6);transition:width .25s ease';
 const LIST_CSS = [
   'flex:1',
   'min-height:0',
   'overflow:auto',
   'border:1px solid rgba(255,255,255,.14)',
-  'border-radius:8px',
-  'padding:6px 10px',
+  'border-radius:10px',
+  'background:rgba(15,23,42,.45)',
+  'padding:8px 11px',
   'font-size:12.5px',
   'line-height:1.75',
 ].join(';');
@@ -230,7 +232,7 @@ function render(o: Overlay): void {
   if (!visible) return;
   o.node.style.inset = o.compact ? 'auto 10px 10px 10px' : '0';
   o.node.style.padding = o.compact ? '8px 10px' : '18px 20px';
-  o.node.style.borderRadius = o.compact ? '6px' : '0';
+  o.node.style.borderRadius = o.compact ? '10px' : '0';
   o.compactToggle.textContent = o.compact ? '展开' : '收起';
   o.compactToggle.setAttribute('aria-expanded', String(!o.compact));
   o.live.style.display = o.compact ? 'none' : 'flex';

@@ -14,6 +14,7 @@
 
 import { el } from '../utils/dom.ts';
 import { scoped } from '../core/log.ts';
+import { tabActivityKind } from '../core/activity.ts';
 import { planTabOrder } from './tab-order.ts';
 import type { TabOrderInput } from './tab-order.ts';
 import type { PanelApi } from '../../sites/types.ts';
@@ -27,7 +28,7 @@ export class TabView {
   private readonly onActivate: (tabId: string) => void;
   private readonly mounted = new Map<
     string,
-    { button: HTMLButtonElement; style?: HTMLStyleElement; pane: HTMLElement; dispose?: () => void }
+    { button: HTMLButtonElement; dot: HTMLElement; style?: HTMLStyleElement; pane: HTMLElement; dispose?: () => void }
   >();
   private current: string | null = null;
 
@@ -66,14 +67,19 @@ export class TabView {
     const style = tab.css ? el('style', { text: tab.css }) : undefined;
     if (style) this.shadowRoot.appendChild(style);
 
-    // 2) 标签按钮
-    const button = el('button', {
-      class: 'sztb-tab',
-      text: tab.title,
-      attrs: { type: 'button', role: 'tab', id, tabindex: -1, 'aria-selected': 'false',
-        'aria-controls': `${id}-panel`, 'data-tab': tab.id },
-      on: { click: () => this.activate(tab.id) },
-    });
+    // 2) 标签按钮（带微型活动状态指示点）
+    const dot = el('span', { class: 'sztb-tab-dot', attrs: { hidden: true, 'aria-hidden': 'true' } });
+    const button = el(
+      'button',
+      {
+        class: 'sztb-tab',
+        attrs: { type: 'button', role: 'tab', id, tabindex: -1, 'aria-selected': 'false',
+          'aria-controls': `${id}-panel`, 'data-tab': tab.id },
+        on: { click: () => this.activate(tab.id) },
+      },
+      el('span', { text: tab.title }),
+      dot,
+    );
     this.tabbar.appendChild(button);
 
     // 3) 内容面板
@@ -91,7 +97,8 @@ export class TabView {
       pane.appendChild(el('div', { class: 'sztb-empty', text: `该标签页加载失败：${String(err)}` }));
     }
 
-    this.mounted.set(tab.id, { button, style, pane, dispose });
+    this.mounted.set(tab.id, { button, dot, style, pane, dispose });
+    this.syncActivity();
   }
 
   /** 切到某个标签页；给了 `anchorSelector` 就再滚到该标签页里的对应位置并高亮 */
@@ -126,9 +133,26 @@ export class TabView {
       next.button.setAttribute('aria-selected', 'true');
       next.button.tabIndex = 0;
       next.pane.dataset['active'] = 'true';
+      if (typeof next.button.scrollIntoView === 'function') {
+        next.button.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+      }
       this.current = tabId;
     }
     return true;
+  }
+
+  /** 根据全局活动状态广播更新每个标签页的小圆点。 */
+  syncActivity(): void {
+    for (const [tabId, item] of this.mounted) {
+      const kind = tabActivityKind(tabId);
+      if (kind === null) {
+        item.dot.hidden = true;
+        delete item.dot.dataset['kind'];
+      } else {
+        item.dot.hidden = false;
+        item.dot.dataset['kind'] = kind;
+      }
+    }
   }
 
   destroy(): void {

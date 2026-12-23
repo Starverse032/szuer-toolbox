@@ -29,39 +29,74 @@ export function mountRunnerSettings(root: HTMLElement): void {
   budget.value = String(settings.budget);
   const model = el('input', { class: 'sztb-input', attrs: { type: 'text', maxlength: 200, placeholder: '可留空' } });
   model.value = settings.reviewModel;
-  const explain = el('input', { attrs: { type: 'checkbox' } });
+  const explain = el('input', { class: 'sztb-switch', attrs: { type: 'checkbox', role: 'switch', id: 'sztb-runner-explain' } });
   explain.checked = settings.explain;
-  const cache = el('input', { attrs: { type: 'checkbox' } });
+  const cache = el('input', { class: 'sztb-switch', attrs: { type: 'checkbox', role: 'switch', id: 'sztb-runner-cache' } });
   cache.checked = settings.cache;
-  const status = el('p', { class: 'sztb-field-desc', attrs: { role: 'status' } });
+  const status = el('div', { class: 'sztb-field-desc', attrs: { role: 'status' } });
 
   function save(): void {
     const limit = budget.valueAsNumber;
     if (!Number.isSafeInteger(limit) || limit < 0 || limit > 10000) {
+      status.dataset['kind'] = 'error';
       status.textContent = '请输入 0 到 10000 的整数。';
       return;
     }
     try {
       write(KEY, { budget: limit, explain: explain.checked, reviewModel: model.value.trim(), cache: cache.checked });
       if (!cache.checked) clearAnswerCache();
+      status.dataset['kind'] = 'ok';
       status.textContent = '已保存，下次启动作答时生效。';
     } catch {
+      status.dataset['kind'] = 'error';
       status.textContent = '保存失败，请检查脚本存储权限。';
     }
   }
 
-  root.appendChild(el('details', { class: 'sztb-field', attrs: { open: true } },
-    el('summary', { text: '作答策略' }),
-    el('label', { class: 'sztb-field-desc' }, '每次任务最多请求次数（0 为不限）', attachStepper(budget)),
-    el('label', { class: 'sztb-field-desc' }, '复核模型 ID（同一接口，只用于有分歧的题）', model),
-    el('label', { class: 'sztb-field-desc' }, explain, ' 生成简短解题说明'),
-    el('label', { class: 'sztb-field-desc' }, cache, ' 缓存一致的答案（当前页面，最多 30 分钟）'),
-    el('div', { class: 'sztb-modal-foot' },
-      el('button', { class: 'sztb-btn', text: '保存策略', attrs: { type: 'button' }, on: { click: save } }),
-      el('button', { class: 'sztb-btn', text: '清空缓存', attrs: { type: 'button' }, on: {
-        click: () => { clearAnswerCache(); status.textContent = '已清空当前页面的答案缓存。'; },
-      } }),
+  const switchRow = (input: HTMLInputElement, title: string, desc: string) =>
+    el(
+      'div',
+      { class: 'sztb-row sztb-row-switch' },
+      el(
+        'div',
+        { class: 'sztb-row-main' },
+        el('label', { class: 'sztb-row-label', text: title, attrs: { for: input.id } }),
+        el('span', { class: 'sztb-row-desc', text: desc }),
+      ),
+      input,
+    );
+
+  root.appendChild(
+    el(
+      'details',
+      { class: 'sztb-card-details' },
+      el('summary', {}, el('span', { text: '作答策略' }), el('span', { class: 'sztb-summary-meta', text: '预算 / 复核 / 缓存' })),
+      el(
+        'div',
+        { class: 'sztb-card-details-body' },
+        el('div', { class: 'sztb-field' }, el('label', { class: 'sztb-field-label', text: '每次任务最大请求数（0 为不限）' }), attachStepper(budget)),
+        el('div', { class: 'sztb-field' }, el('label', { class: 'sztb-field-label', text: '复核模型 ID（同一接口，仅分歧题使用）' }), model),
+        switchRow(explain, '生成简短解题说明', '开启后会随答案附带简要思路，略微增加 token 消耗。'),
+        switchRow(cache, '缓存一致的答案', '仅当前页面有效，最多保留 30 分钟。'),
+        el(
+          'div',
+          { class: 'sztb-toolbar' },
+          el('button', { class: 'sztb-btn', text: '保存策略', attrs: { type: 'button', 'data-variant': 'primary', 'data-size': 'sm' }, on: { click: save } }),
+          el('button', {
+            class: 'sztb-btn',
+            text: '清空缓存',
+            attrs: { type: 'button', 'data-size': 'sm' },
+            on: {
+              click: () => {
+                clearAnswerCache();
+                status.dataset['kind'] = 'ok';
+                status.textContent = '已清空当前页面的答案缓存。';
+              },
+            },
+          }),
+        ),
+        status,
+      ),
     ),
-    status,
-  ));
+  );
 }

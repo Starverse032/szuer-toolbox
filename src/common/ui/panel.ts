@@ -31,10 +31,11 @@
  */
 
 import { el, clamp } from '../utils/dom.ts';
-import { read, write } from '../core/storage.ts';
+import { read, remove, write } from '../core/storage.ts';
+import { activeActivities, subscribeActivity } from '../core/activity.ts';
 import { scoped } from '../core/log.ts';
 import { TabView } from './tabs.ts';
-import { applyDisplayPreferences } from './display.ts';
+import { applyDisplayPreferences, resolvedIsDark, subscribeDisplayPreferences, toggleQuickTheme } from './display.ts';
 import { activeTabKey, pageScopeOf, resolveActiveTab } from './tab-order.ts';
 import type { TabOrderInput } from './tab-order.ts';
 import {
@@ -46,6 +47,7 @@ import {
   clampToViewport,
   isPos,
   panelPosFromBall,
+  snapBallToEdge,
 } from './panel-geometry.ts';
 import type { Pos } from './panel-geometry.ts';
 import { ToastStack } from './widgets/toast.ts';
@@ -65,6 +67,8 @@ export interface PanelOptions {
 }
 
 export interface PanelHandle extends PanelApi {
+  /** 重置面板位置与尺寸为默认值 */
+  resetLayout(): void;
   /** 完全销毁（页面卸载前调用） */
   destroy(): void;
 }
@@ -189,23 +193,44 @@ export function createPanel(
   const ball = el('div', {
     class: 'sztb-ball',
     text: '深',
-    attrs: { role: 'button', tabindex: 0, 'aria-label': '展开深大人工具箱', title: '深大人工具箱（点击展开）' },
+    attrs: { role: 'button', tabindex: 0, 'aria-label': '展开深大人工具箱', title: '深大人工具箱（点击展开 · Alt+Shift+S）' },
   });
 
-  const titleText = el('span', { class: 'sztb-title' }, '深大人工具箱');
+  const brandDot = el('span', { class: 'sztb-brand-dot', text: '深', attrs: { 'aria-hidden': 'true' } });
+  const headPulse = el('span', { class: 'sztb-head-pulse', attrs: { hidden: true, 'aria-hidden': 'true' } });
+  const titleText = el('span', { class: 'sztb-title' }, brandDot, el('span', { text: '深大人工具箱' }));
   if (options.siteName !== null) {
-    titleText.appendChild(el('span', { class: 'sztb-site', text: ` · ${options.siteName}` }));
+    titleText.appendChild(el('span', { class: 'sztb-site-pill', text: options.siteName }));
   }
+  titleText.appendChild(headPulse);
+
+  const themeBtn = el('button', {
+    class: 'sztb-iconbtn',
+    attrs: { type: 'button', title: '切换浅色 / 深色主题', 'aria-label': '切换浅色或深色主题' },
+  });
+  const syncThemeBtn = (): void => {
+    const dark = resolvedIsDark();
+    themeBtn.textContent = dark ? '☀' : '☾';
+    themeBtn.title = dark ? '切换到浅色主题' : '切换到深色主题';
+  };
+  syncThemeBtn();
+  themeBtn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    toggleQuickTheme(host);
+    syncThemeBtn();
+  });
+  const offDisplay = subscribeDisplayPreferences(syncThemeBtn);
 
   const collapseBtn = el('button', {
     class: 'sztb-iconbtn',
     text: '—',
-    attrs: { type: 'button', title: '收起为悬浮球' },
+    attrs: { type: 'button', title: '收起为悬浮球（Alt+Shift+S）', 'aria-label': '收起为悬浮球' },
   });
   const head = el(
     'header',
     { class: 'sztb-head' },
     titleText,
+    themeBtn,
     collapseBtn,
   );
 
@@ -351,6 +376,10 @@ export function createPanel(
       // 存下来就会与下一次折叠的对齐结果打架。拖动仅在本次会话内有效。
       ballPos = p;
     },
+    () => {
+      ballPos = snapBallToEdge(ballPos, window.innerWidth);
+      applyGeometry();
+    },
   );
 
   makeDraggable(
@@ -387,6 +416,46 @@ export function createPanel(
     );
   });
 
+  const syncActivity = (): void => {
+    const list = activeActivities();
+    const top = list[0];
+    if (top === undefined) {
+      delete ball.dataset['activity'];
+      ball.title = '深大人工具箱（点击展开 · Alt+Shift+S）';
+      headPulse.hidden = true;
+      delete headPulse.dataset['kind'];
+      headPulse.title = '';
+    } else {
+      ball.dataset['activity'] = top.kind;
+      const summary = list.map((item) => item.label).join(' · ');
+      ball.title = `深大人工具箱 · ${summary}（Alt+Shift+S）`;
+      headPulse.hidden = false;
+      headPulse.dataset['kind'] = top.kind;
+      headPulse.title = summary;
+    }
+    tabView.syncActivity();
+  };
+  const offActivity = subscribeActivity(syncActivity);
+  syncActivity();
+
+  const onShortcut = (ev: KeyboardEvent): void => {
+    if (!ev.altKey || !ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.code !== 'KeyS') return;
+    ev.preventDefault();
+    setCollapsed(!collapsed);
+    if (collapsed) ball.focus();
+    else collapseBtn.focus();
+  };
+  window.addEventListener('keydown', onShortcut);
+
+  const resetLayout = (): void => {
+    remove(PANEL_POS_KEY);
+    remove(SIZE_KEY);
+    size = { ...DEFAULT_SIZE };
+    panelPos = defaultPanelPos();
+    ballPos = ballPosFromPanel(panelPos, size);
+    applyGeometry();
+  };
+
   window.addEventListener('resize', applyGeometry);
 
   // ------------------------------------------------------------ 震动提醒
@@ -417,9 +486,13 @@ export function createPanel(
     alertAuthExpired: () => showAuthAlert(shadow),
     activateTab: (tabId, anchorSelector) => tabView.activate(tabId, anchorSelector),
     shake: shakeWindow,
+    resetLayout,
     destroy: () => {
       activeDragCleanup?.();
       activeDragCleanup = null;
+      offActivity();
+      offDisplay();
+      window.removeEventListener('keydown', onShortcut);
       window.removeEventListener('resize', applyGeometry);
       if (shakeTimer !== undefined) window.clearTimeout(shakeTimer);
       closeModalAlerts(shadow);

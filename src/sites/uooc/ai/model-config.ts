@@ -177,7 +177,10 @@ export function mountModelConfig(root: HTMLElement, ctx: TabContext): () => void
     getDraftKey: (draftBaseUrl) => draftKey({ ...profile, baseUrl: draftBaseUrl }),
     openAdvanced: () => { advanced.open = true; },
     onUploadRequest: () => tools.openUpload(),
-    onCourseChange: () => tools.reset(),
+    onCourseChange: () => {
+      tools.reset();
+      updatePreview();
+    },
   });
   const advanced = el('details', { class: 'sztb-field' },
     el('summary', { text: 'DeepSeek 思考与上下文' }),

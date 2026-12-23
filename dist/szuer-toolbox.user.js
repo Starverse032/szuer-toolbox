@@ -154,12 +154,12 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 */
 
-/* 构建信息：2026-12-23T11:26:55.876Z（构建号 25） */
+/* 构建信息：2026-12-23T12:20:33.170Z（构建号 32） */
 
 "use strict";
 (() => {
   // src/common/ui/style.css
-  var style_default = '/* ============================================================\n   深大人工具箱 —— 悬浮窗基础样式\n   本文件被 esbuild 以 --loader:.css=text 打成字符串，\n   运行时整段塞进 shadow root 的 <style>。\n   因为处在 Shadow DOM 内，天然不受宿主页面 CSS 影响，\n   反向也绝不会污染宿主页面。\n   ============================================================ */\n\n:host,\n.sztb-root {\n  --sztb-accent: #1e6fff;\n  --sztb-accent-hover: #175be0;\n  --sztb-bg: #ffffff;\n  --sztb-bg-alt: #f5f6f8;\n  --sztb-border: #e3e5e9;\n  --sztb-text: #1f2329;\n  --sztb-text-dim: #8a9099;\n  --sztb-danger: #e5484d;\n  --sztb-warn: #f5a623;\n  --sztb-ok: #30a46c;\n\n  all: initial;\n  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;\n  font-size: calc(13px * var(--sztb-font-scale, 1));\n  line-height: 1.5;\n  color: var(--sztb-text);\n  box-sizing: border-box;\n}\n\n.sztb-root *,\n.sztb-root *::before,\n.sztb-root *::after {\n  box-sizing: border-box;\n}\n\n:host([data-theme="dark"]),\n:host([data-theme="dark"]) .sztb-root {\n  color-scheme: dark;\n  --sztb-bg: #181d27;\n  --sztb-bg-alt: #212837;\n  --sztb-border: #3a455a;\n  --sztb-text: #edf1f9;\n  --sztb-text-dim: #abb7cc;\n  --sztb-accent: #74a5ff;\n  --sztb-accent-hover: #91b8ff;\n  --sztb-warn: #f9bc59;\n  --sztb-danger: #ff777b;\n  --sztb-ok: #55ca91;\n}\n\n@media (prefers-color-scheme: dark) {\n  :host([data-theme="system"]),\n  :host([data-theme="system"]) .sztb-root {\n    color-scheme: dark;\n    --sztb-bg: #181d27;\n    --sztb-bg-alt: #212837;\n    --sztb-border: #3a455a;\n    --sztb-text: #edf1f9;\n    --sztb-text-dim: #abb7cc;\n    --sztb-accent: #74a5ff;\n    --sztb-accent-hover: #91b8ff;\n    --sztb-warn: #f9bc59;\n    --sztb-danger: #ff777b;\n    --sztb-ok: #55ca91;\n  }\n}\n\n:host([data-font="large"]),\n:host([data-font="large"]) .sztb-root { --sztb-font-scale: 1.14; }\n:host([data-density="compact"]) .sztb-body { padding: 6px; }\n:host([data-motion="reduce"]) .sztb-root * { transition: none !important; animation: none !important; }\n@media (prefers-reduced-motion: reduce) {\n  .sztb-root * { transition: none !important; animation: none !important; }\n}\n\n/* ---------------------------------------------------------- 悬浮球 */\n.sztb-ball {\n  position: fixed;\n  z-index: 2147483000;\n  width: 44px;\n  height: 44px;\n  border-radius: 50%;\n  background: var(--sztb-accent);\n  color: #fff;\n  display: none;\n  align-items: center;\n  justify-content: center;\n  font-size: calc(15px * var(--sztb-font-scale, 1));\n  font-weight: 600;\n  cursor: grab;\n  user-select: none;\n  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);\n  transition: transform 0.15s ease, background 0.15s ease;\n}\n\n.sztb-root[data-collapsed="true"] .sztb-ball {\n  display: flex;\n}\n\n.sztb-ball:hover {\n  background: var(--sztb-accent-hover);\n  transform: scale(1.06);\n}\n\n.sztb-ball:active {\n  cursor: grabbing;\n}\n\n/* ---------------------------------------------------------- 面板 */\n.sztb-panel {\n  position: fixed;\n  z-index: 2147483001;\n  display: flex;\n  flex-direction: column;\n  background: var(--sztb-bg);\n  border: 1px solid var(--sztb-border);\n  border-radius: 10px;\n  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);\n  overflow: hidden;\n  min-width: 260px;\n  min-height: 180px;\n}\n\n.sztb-root[data-collapsed="true"] .sztb-panel {\n  display: none;\n}\n\n/* 悬浮窗震动：提醒用户看面板（配置失效时由 PanelApi.shake() 触发） */\n.sztb-shake {\n  animation: sztb-shake 0.4s ease-in-out;\n}\n\n@keyframes sztb-shake {\n  0%, 100% { transform: translateX(0); }\n  20% { transform: translateX(-6px); }\n  40% { transform: translateX(6px); }\n  60% { transform: translateX(-4px); }\n  80% { transform: translateX(4px); }\n}\n\n/* activateTab 带锚点定位时，短暂高亮目标区块 */\n.sztb-reveal {\n  animation: sztb-reveal 1.6s ease;\n  border-radius: 6px;\n}\n\n@keyframes sztb-reveal {\n  0%, 100% { background-color: transparent; box-shadow: none; }\n  15%, 65% { background-color: rgba(30, 111, 255, 0.12); box-shadow: 0 0 0 2px var(--sztb-accent); }\n}\n\n/* ---------------------------------------------------------- 标题栏 */\n.sztb-head {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 8px 10px;\n  background: var(--sztb-bg-alt);\n  border-bottom: 1px solid var(--sztb-border);\n  cursor: move;\n  user-select: none;\n  flex: 0 0 auto;\n}\n\n.sztb-title {\n  flex: 1 1 auto;\n  font-weight: 600;\n  font-size: calc(13px * var(--sztb-font-scale, 1));\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.sztb-site {\n  color: var(--sztb-text-dim);\n  font-weight: 400;\n}\n\n.sztb-iconbtn {\n  flex: 0 0 auto;\n  width: 22px;\n  height: 22px;\n  padding: 0;\n  border: none;\n  border-radius: 5px;\n  background: transparent;\n  color: var(--sztb-text-dim);\n  font-size: calc(14px * var(--sztb-font-scale, 1));\n  line-height: 1;\n  cursor: pointer;\n}\n\n.sztb-iconbtn:hover {\n  background: rgba(0, 0, 0, 0.07);\n  color: var(--sztb-text);\n}\n\n/* ---------------------------------------------------------- 标签栏 */\n.sztb-tabbar {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 2px;\n  padding: 6px 8px 0;\n  border-bottom: 1px solid var(--sztb-border);\n  background: var(--sztb-bg);\n  flex: 0 0 auto;\n}\n\n.sztb-tab {\n  padding: 5px 10px;\n  border: none;\n  border-bottom: 2px solid transparent;\n  background: transparent;\n  color: var(--sztb-text-dim);\n  font-size: calc(12.5px * var(--sztb-font-scale, 1));\n  cursor: pointer;\n  border-radius: 6px 6px 0 0;\n  white-space: nowrap;\n}\n\n.sztb-tab:hover {\n  color: var(--sztb-text);\n  background: var(--sztb-bg-alt);\n}\n\n.sztb-tab[aria-selected="true"] {\n  color: var(--sztb-accent);\n  border-bottom-color: var(--sztb-accent);\n  font-weight: 600;\n}\n\n/**\n * 站点组与公共组之间的分组竖线。\n *\n * - `align-self: center` 而不是 `stretch`：标签按钮自带上下内边距，\n *   竖线只有它们高度的一部分才像「分组线」而不是「分割框」。\n * - 用固定 px 高度（约标签按钮高度的 60%）而不是百分比：\n *   `flex-wrap` 换行后每行的行高由内容决定，百分比会跟着抖。\n * - `flex: 0 0 auto` 防止它在窄面板里被压扁。\n * - 标签栏本身有 `gap: 2px`，所以左右各留 4px 即可得到 6px 的视觉间距。\n */\n.sztb-tab-sep {\n  align-self: center;\n  flex: 0 0 auto;\n  width: 1px;\n  height: 14px;\n  margin: 0 4px;\n  background: var(--sztb-border);\n}\n\n/* ---------------------------------------------------------- 内容区 */\n.sztb-body {\n  flex: 1 1 auto;\n  overflow: auto;\n  padding: 10px;\n}\n\n.sztb-pane {\n  display: none;\n  flex-direction: column;\n  gap: 8px;\n}\n\n.sztb-pane[data-active="true"] {\n  display: flex;\n}\n\n/* ---------------------------------------------------------- 表单控件 */\n.sztb-row {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 7px 8px;\n  border-radius: 6px;\n}\n\n.sztb-row:hover {\n  background: var(--sztb-bg-alt);\n}\n\n.sztb-row input[type="checkbox"] {\n  flex: 0 0 auto;\n  margin: 2px 0 0;\n  width: 15px;\n  height: 15px;\n  accent-color: var(--sztb-accent);\n  cursor: pointer;\n}\n\n.sztb-row-main {\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.sztb-row-label {\n  display: block;\n  font-size: calc(13px * var(--sztb-font-scale, 1));\n  cursor: pointer;\n}\n\n.sztb-row-desc {\n  display: block;\n  color: var(--sztb-text-dim);\n  font-size: calc(12px * var(--sztb-font-scale, 1));\n  margin-top: 1px;\n  word-break: break-word;\n}\n\n.sztb-risk {\n  display: inline-block;\n  margin-left: 6px;\n  padding: 0 5px;\n  border-radius: 4px;\n  font-size: calc(11px * var(--sztb-font-scale, 1));\n  font-weight: 600;\n  vertical-align: 1px;\n}\n\n.sztb-risk[data-risk="trace"] {\n  background: rgba(245, 166, 35, 0.16);\n  color: #b3730a;\n}\n\n.sztb-risk[data-risk="irreversible"] {\n  background: rgba(229, 72, 77, 0.14);\n  color: var(--sztb-danger);\n}\n\n.sztb-field {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  margin-bottom: 10px;\n  padding: 0 8px;\n}\n\n.sztb-field-label {\n  font-size: calc(13px * var(--sztb-font-scale, 1));\n  color: var(--sztb-text);\n}\n\n/* 配置项提示：单独一行，紧跟在标签下面（不塞进输入框里） */\n.sztb-field-desc {\n  font-size: calc(12px * var(--sztb-font-scale, 1));\n  line-height: 1.45;\n  color: var(--sztb-text-dim);\n  word-break: break-word;\n}\n\n.sztb-field-desc[data-kind="error"] {\n  color: var(--sztb-danger);\n}\n\n.sztb-input,\n.sztb-select {\n  width: 100%;\n  padding: 5px 8px;\n  border: 1px solid var(--sztb-border);\n  border-radius: 6px;\n  font-size: calc(13px * var(--sztb-font-scale, 1));\n  font-family: inherit;\n  color: var(--sztb-text);\n  background: var(--sztb-bg);\n  box-sizing: border-box;\n}\n\n.sztb-input:focus,\n.sztb-select:focus {\n  outline: none;\n  border-color: var(--sztb-accent);\n}\n\n/* 空值时显示的灰色默认值 */\n.sztb-input::placeholder {\n  color: var(--sztb-text-dim);\n  opacity: 0.8;\n}\n\n.sztb-select {\n  cursor: pointer;\n}\n\n/* 数字步进器：左「−」右「＋」，中间是可输入数值的输入框 */\n.sztb-stepper {\n  display: flex;\n  align-items: stretch;\n  width: 100%;\n  min-width: 0;\n}\n\n.sztb-stepper > .sztb-input {\n  flex: 1 1 auto;\n  width: auto;\n  min-width: 0;\n  border-radius: 0;\n  text-align: center;\n  -moz-appearance: textfield;\n  appearance: textfield;\n}\n\n.sztb-stepper > .sztb-input::-webkit-outer-spin-button,\n.sztb-stepper > .sztb-input::-webkit-inner-spin-button {\n  -webkit-appearance: none;\n  margin: 0;\n}\n\n.sztb-stepper-btn {\n  flex: 0 0 auto;\n  width: 30px;\n  padding: 0;\n  border: 1px solid var(--sztb-border);\n  background: var(--sztb-bg-alt);\n  color: var(--sztb-text);\n  font-size: calc(15px * var(--sztb-font-scale, 1));\n  line-height: 1;\n  cursor: pointer;\n}\n\n.sztb-stepper-btn:first-child {\n  border-radius: 6px 0 0 6px;\n  border-right: 0;\n}\n\n.sztb-stepper-btn:last-child {\n  border-radius: 0 6px 6px 0;\n  border-left: 0;\n}\n\n.sztb-stepper-btn:hover:not(:disabled) {\n  background: var(--sztb-bg);\n  color: var(--sztb-accent);\n}\n\n.sztb-stepper-btn:disabled {\n  opacity: 0.4;\n  cursor: default;\n}\n\n/* 一行并排两个配置项（例如「单次超时」+「并发请求」） */\n.sztb-field-row {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n}\n\n.sztb-field-row > .sztb-field {\n  flex: 1 1 0;\n  min-width: 0;\n}\n\n/* 校验提示：校验通过时用 hidden 收起来，不占高度 */\n.sztb-field-hint {\n  font-size: calc(12px * var(--sztb-font-scale, 1));\n  line-height: 1.45;\n  color: #b3730a;\n}\n\n[hidden].sztb-field,\n.sztb-field-hint[hidden] {\n  display: none;\n}\n\n.sztb-field[data-invalid="true"] .sztb-input,\n.sztb-field[data-invalid="true"] .sztb-select {\n  border-color: #d9a340;\n}\n\n.sztb-btn {\n  padding: 5px 12px;\n  border: 1px solid var(--sztb-border);\n  border-radius: 6px;\n  background: var(--sztb-bg);\n  color: var(--sztb-text);\n  font-size: calc(12.5px * var(--sztb-font-scale, 1));\n  font-family: inherit;\n  cursor: pointer;\n}\n\n.sztb-btn:hover {\n  background: var(--sztb-bg-alt);\n}\n\n.sztb-btn[data-variant="primary"] {\n  background: var(--sztb-accent);\n  border-color: var(--sztb-accent);\n  color: #fff;\n}\n\n.sztb-btn[data-variant="primary"]:hover {\n  background: var(--sztb-accent-hover);\n}\n\n.sztb-btn[data-variant="danger"] {\n  background: var(--sztb-danger);\n  border-color: var(--sztb-danger);\n  color: #fff;\n}\n\n.sztb-group-title {\n  margin: 10px 0 2px;\n  font-size: calc(12px * var(--sztb-font-scale, 1));\n  font-weight: 600;\n  color: var(--sztb-text-dim);\n}\n\n.sztb-group-title:first-child {\n  margin-top: 0;\n}\n\n.sztb-empty {\n  padding: 16px 8px;\n  text-align: center;\n  color: var(--sztb-text-dim);\n  font-size: calc(12.5px * var(--sztb-font-scale, 1));\n}\n\n/* 段首说明文字：站点自己的设置标签页用它交代门禁规则 */\n.sztb-note {\n  margin: 0 0 8px;\n  padding: 7px 9px;\n  border-left: 2px solid var(--sztb-border);\n  border-radius: 0 5px 5px 0;\n  background: var(--sztb-bg-alt);\n  color: var(--sztb-text-dim);\n  font-size: calc(12px * var(--sztb-font-scale, 1));\n  line-height: 1.6;\n}\n\n/* ---------------------------------------------------------- 日志面板 */\n.sztb-log {\n  font-family: Consolas, "Cascadia Mono", monospace;\n  font-size: calc(11.5px * var(--sztb-font-scale, 1));\n  line-height: 1.6;\n  white-space: pre-wrap;\n  word-break: break-all;\n  margin: 0;\n  flex: 1 1 auto;\n}\n\n.sztb-log-line[data-level="warn"] {\n  color: #b3730a;\n}\n\n.sztb-log-line[data-level="error"] {\n  color: var(--sztb-danger);\n}\n\n.sztb-log-line[data-level="debug"] {\n  color: var(--sztb-text-dim);\n}\n\n.sztb-toolbar {\n  display: flex;\n  gap: 6px;\n  flex: 0 0 auto;\n  align-items: center;\n}\n\n/* ---------------------------------------------------------- Toast */\n.sztb-toasts {\n  position: fixed;\n  z-index: 2147483003;\n  left: 50%;\n  bottom: 24px;\n  transform: translateX(-50%);\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  align-items: center;\n  max-width: min(480px, calc(100vw - 24px));\n  pointer-events: none;\n}\n\n.sztb-toast {\n  pointer-events: auto;\n  max-width: 100%;\n  padding: 7px 11px;\n  border-radius: 7px;\n  background: rgba(31, 35, 41, 0.94);\n  color: #fff;\n  font-size: calc(12.5px * var(--sztb-font-scale, 1));\n  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);\n  animation: sztb-toast-in 0.16s ease;\n  word-break: break-word;\n}\n\n.sztb-toast[data-kind="error"] {\n  background: var(--sztb-danger);\n}\n\n.sztb-toast[data-kind="warn"] {\n  background: #b3730a;\n}\n\n.sztb-toast[data-kind="success"] {\n  background: var(--sztb-ok);\n}\n\n@keyframes sztb-toast-in {\n  from {\n    opacity: 0;\n    transform: translateY(6px);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n\n/* ---------------------------------------------------------- 确认框 */\n.sztb-modal-mask {\n  position: fixed;\n  inset: 0;\n  z-index: 2147483002;\n  background: rgba(0, 0, 0, 0.35);\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n\n.sztb-modal {\n  width: 300px;\n  max-width: calc(100vw - 32px);\n  background: var(--sztb-bg);\n  border-radius: 10px;\n  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);\n  overflow: hidden;\n}\n\n.sztb-modal-title {\n  padding: 12px 14px 0;\n  font-weight: 600;\n  font-size: calc(13.5px * var(--sztb-font-scale, 1));\n}\n\n.sztb-modal-title[data-danger="true"] {\n  color: var(--sztb-danger);\n}\n\n.sztb-modal-body {\n  padding: 8px 14px 14px;\n  font-size: calc(12.5px * var(--sztb-font-scale, 1));\n  color: var(--sztb-text-dim);\n  white-space: pre-wrap;\n  word-break: break-word;\n}\n\n.sztb-modal-foot {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n  padding: 10px 14px;\n  background: var(--sztb-bg-alt);\n  border-top: 1px solid var(--sztb-border);\n}\n\n/* ------------------------------------------ 登录态失效（全屏提示） */\n/* 比确认框更重：遮罩再深一点、层级再高一点（万一确认框正开着） */\n.sztb-auth-mask {\n  z-index: 2147483003;\n  background: rgba(0, 0, 0, 0.45);\n}\n\n/* 正文比确认框长，放宽一行；窄屏仍受 max-width 约束 */\n.sztb-auth-box {\n  width: 360px;\n}\n\n/* ---------------------------------------------------------- 缩放手柄 */\n.sztb-resize {\n  position: absolute;\n  right: 0;\n  bottom: 0;\n  width: 14px;\n  height: 14px;\n  cursor: nwse-resize;\n  background: linear-gradient(\n    135deg,\n    transparent 0 50%,\n    var(--sztb-border) 50% 60%,\n    transparent 60% 72%,\n    var(--sztb-border) 72% 82%,\n    transparent 82%\n  );\n}\n\n/* ---- 监视页（UOOC【监视】标签页）：进度条 + 逐题表格 ---- */\n\n.sztb-bar {\n  height: 8px;\n  border-radius: 4px;\n  background: var(--sztb-bg-alt);\n  border: 1px solid var(--sztb-border);\n  overflow: hidden;\n}\n\n.sztb-bar-fill {\n  height: 100%;\n  background: var(--sztb-accent);\n  transition: width 0.2s ease;\n}\n\n.sztb-table {\n  width: 100%;\n  border-collapse: collapse;\n  font-size: calc(12px * var(--sztb-font-scale, 1));\n}\n\n.sztb-table th,\n.sztb-table td {\n  padding: 3px 6px;\n  border-bottom: 1px solid var(--sztb-border);\n  text-align: left;\n  vertical-align: top;\n  word-break: break-all;\n}\n\n.sztb-table th {\n  color: var(--sztb-text-dim);\n  font-weight: 600;\n  white-space: nowrap;\n}\n\n/* ---- 课程任务点分层列表（UOOC【监视】页 §E.2）---- */\n\n.sztb-tree {\n  max-height: 240px;\n  overflow-y: auto;\n  font-size: calc(12px * var(--sztb-font-scale, 1));\n  border: 1px solid var(--sztb-border);\n  border-radius: 4px;\n  padding: 2px 0;\n}\n\n.sztb-tree-row {\n  display: flex;\n  gap: 4px;\n  padding: 1px 4px;\n  line-height: 1.5;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.sztb-tree-row[data-current="true"] {\n  background: var(--sztb-bg-alt);\n  box-shadow: inset 2px 0 0 var(--sztb-accent);\n  font-weight: 600;\n}\n\n.sztb-tree-mark {\n  flex: none;\n  width: 1.1em;\n}\n\n/* ---- 提示流与接管状态（UOOC【监视】页第一块 / 右上角 Toast，用户 m02281）---- */\n\n.sztb-status-line {\n  font-size: calc(12.5px * var(--sztb-font-scale, 1));\n  font-weight: 600;\n  line-height: 1.5;\n  word-break: break-word;\n}\n\n.sztb-notices {\n  max-height: 200px;\n  overflow-y: auto;\n  font-size: calc(12px * var(--sztb-font-scale, 1));\n  border: 1px solid var(--sztb-border);\n  border-radius: 4px;\n  padding: 2px 4px;\n}\n\n.sztb-notice-row {\n  display: flex;\n  gap: 5px;\n  line-height: 1.6;\n}\n\n.sztb-notice-time {\n  flex: none;\n  color: var(--sztb-text-dim);\n  font-variant-numeric: tabular-nums;\n}\n\n.sztb-notice-kind {\n  flex: none;\n  width: 1em;\n  text-align: center;\n}\n\n.sztb-notice-row[data-kind="warn"] .sztb-notice-kind {\n  color: #b3730a;\n}\n\n.sztb-notice-row[data-kind="error"] .sztb-notice-kind {\n  color: var(--sztb-danger);\n}\n\n.sztb-notice-row[data-kind="success"] .sztb-notice-kind {\n  color: var(--sztb-ok);\n}\n\n.sztb-notice-text {\n  word-break: break-word;\n}\n\n/* sticky Toast：多一个「×」，点掉才走 */\n.sztb-toast {\n  display: flex;\n  align-items: flex-start;\n  gap: 6px;\n}\n\n.sztb-toast-text {\n  flex: 1;\n}\n\n.sztb-toast-close {\n  flex: none;\n  cursor: pointer;\n  border: 0;\n  background: transparent;\n  color: inherit;\n  font-size: calc(14px * var(--sztb-font-scale, 1));\n  line-height: 1;\n  padding: 0 0 0 2px;\n  opacity: 0.75;\n}\n\n.sztb-toast-close:hover {\n  opacity: 1;\n}\n';
+  var style_default = '/* ============================================================\n   深大人工具箱 —— 悬浮窗基础样式（现代设计系统 v2）\n   本文件被 esbuild 以 --loader:.css=text 打成字符串，\n   运行时整段塞进 shadow root 的 <style>。\n   因为处在 Shadow DOM 内，天然不受宿主页面 CSS 影响，\n   反向也绝不会污染宿主页面。\n   ============================================================ */\n\n:host,\n.sztb-root {\n  --sztb-accent: #2563eb;\n  --sztb-accent-hover: #1d4ed8;\n  --sztb-accent-soft: rgba(37, 99, 235, 0.11);\n  --sztb-accent-ring: rgba(37, 99, 235, 0.28);\n\n  --sztb-bg: #f8fafc;\n  --sztb-bg-panel: #ffffff;\n  --sztb-bg-alt: #f1f5f9;\n  --sztb-surface: #ffffff;\n  --sztb-border: #e2e8f0;\n  --sztb-border-strong: #cbd5e1;\n  --sztb-text: #0f172a;\n  --sztb-text-dim: #64748b;\n\n  --sztb-danger: #dc2626;\n  --sztb-danger-hover: #b91c1c;\n  --sztb-danger-text: #b91c1c;\n  --sztb-danger-bg: rgba(220, 38, 38, 0.1);\n  --sztb-warn: #d97706;\n  --sztb-warn-text: #b45309;\n  --sztb-warn-bg: rgba(217, 119, 6, 0.12);\n  --sztb-ok: #16a34a;\n  --sztb-ok-bg: rgba(22, 163, 74, 0.11);\n\n  --sztb-shadow: 0 18px 42px -12px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(15, 23, 42, 0.04);\n  --sztb-panel-alpha: 1;\n  --sztb-radius: 12px;\n  --sztb-radius-sm: 8px;\n\n  all: initial;\n  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;\n  font-size: calc(13px * var(--sztb-font-scale, 1));\n  line-height: 1.5;\n  color: var(--sztb-text);\n  box-sizing: border-box;\n}\n\n.sztb-root *,\n.sztb-root *::before,\n.sztb-root *::after {\n  box-sizing: border-box;\n}\n\n/* ---------------------------------------------------------- 强调色（浅色） */\n:host([data-accent="szu"]),\n:host([data-accent="szu"]) .sztb-root {\n  --sztb-accent: #a61b46;\n  --sztb-accent-hover: #881439;\n  --sztb-accent-soft: rgba(166, 27, 70, 0.1);\n  --sztb-accent-ring: rgba(166, 27, 70, 0.28);\n}\n\n:host([data-accent="emerald"]),\n:host([data-accent="emerald"]) .sztb-root {\n  --sztb-accent: #059669;\n  --sztb-accent-hover: #047857;\n  --sztb-accent-soft: rgba(5, 150, 105, 0.11);\n  --sztb-accent-ring: rgba(5, 150, 105, 0.28);\n}\n\n:host([data-accent="violet"]),\n:host([data-accent="violet"]) .sztb-root {\n  --sztb-accent: #7c3aed;\n  --sztb-accent-hover: #6d28d9;\n  --sztb-accent-soft: rgba(124, 58, 237, 0.11);\n  --sztb-accent-ring: rgba(124, 58, 237, 0.28);\n}\n\n/* ---------------------------------------------------------- 深色模式 */\n:host([data-theme="dark"]),\n:host([data-theme="dark"]) .sztb-root {\n  color-scheme: dark;\n  --sztb-bg: #111827;\n  --sztb-bg-panel: #0f172a;\n  --sztb-bg-alt: #1e293b;\n  --sztb-surface: #162033;\n  --sztb-border: #2a374d;\n  --sztb-border-strong: #3d4f6b;\n  --sztb-text: #f1f5f9;\n  --sztb-text-dim: #9fb0c7;\n\n  --sztb-accent: #60a5fa;\n  --sztb-accent-hover: #93c5fd;\n  --sztb-accent-soft: rgba(96, 165, 250, 0.16);\n  --sztb-accent-ring: rgba(96, 165, 250, 0.36);\n\n  --sztb-danger: #f87171;\n  --sztb-danger-hover: #fca5a5;\n  --sztb-danger-text: #fca5a5;\n  --sztb-danger-bg: rgba(248, 113, 113, 0.16);\n  --sztb-warn: #fbbf24;\n  --sztb-warn-text: #fcd34d;\n  --sztb-warn-bg: rgba(251, 191, 36, 0.14);\n  --sztb-ok: #4ade80;\n  --sztb-ok-bg: rgba(74, 222, 128, 0.14);\n\n  --sztb-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06);\n}\n\n:host([data-theme="dark"][data-accent="szu"]),\n:host([data-theme="dark"][data-accent="szu"]) .sztb-root {\n  --sztb-accent: #f47299;\n  --sztb-accent-hover: #f9a8c1;\n  --sztb-accent-soft: rgba(244, 114, 153, 0.16);\n  --sztb-accent-ring: rgba(244, 114, 153, 0.36);\n}\n\n:host([data-theme="dark"][data-accent="emerald"]),\n:host([data-theme="dark"][data-accent="emerald"]) .sztb-root {\n  --sztb-accent: #34d399;\n  --sztb-accent-hover: #6ee7b7;\n  --sztb-accent-soft: rgba(52, 211, 153, 0.16);\n  --sztb-accent-ring: rgba(52, 211, 153, 0.36);\n}\n\n:host([data-theme="dark"][data-accent="violet"]),\n:host([data-theme="dark"][data-accent="violet"]) .sztb-root {\n  --sztb-accent: #a78bfa;\n  --sztb-accent-hover: #c4b5fd;\n  --sztb-accent-soft: rgba(167, 139, 250, 0.16);\n  --sztb-accent-ring: rgba(167, 139, 250, 0.36);\n}\n\n@media (prefers-color-scheme: dark) {\n  :host([data-theme="system"]),\n  :host([data-theme="system"]) .sztb-root {\n    color-scheme: dark;\n    --sztb-bg: #111827;\n    --sztb-bg-panel: #0f172a;\n    --sztb-bg-alt: #1e293b;\n    --sztb-surface: #162033;\n    --sztb-border: #2a374d;\n    --sztb-border-strong: #3d4f6b;\n    --sztb-text: #f1f5f9;\n    --sztb-text-dim: #9fb0c7;\n\n    --sztb-accent: #60a5fa;\n    --sztb-accent-hover: #93c5fd;\n    --sztb-accent-soft: rgba(96, 165, 250, 0.16);\n    --sztb-accent-ring: rgba(96, 165, 250, 0.36);\n\n    --sztb-danger: #f87171;\n    --sztb-danger-hover: #fca5a5;\n    --sztb-danger-text: #fca5a5;\n    --sztb-danger-bg: rgba(248, 113, 113, 0.16);\n    --sztb-warn: #fbbf24;\n    --sztb-warn-text: #fcd34d;\n    --sztb-warn-bg: rgba(251, 191, 36, 0.14);\n    --sztb-ok: #4ade80;\n    --sztb-ok-bg: rgba(74, 222, 128, 0.14);\n\n    --sztb-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06);\n  }\n\n  :host([data-theme="system"][data-accent="szu"]),\n  :host([data-theme="system"][data-accent="szu"]) .sztb-root {\n    --sztb-accent: #f47299;\n    --sztb-accent-hover: #f9a8c1;\n    --sztb-accent-soft: rgba(244, 114, 153, 0.16);\n    --sztb-accent-ring: rgba(244, 114, 153, 0.36);\n  }\n\n  :host([data-theme="system"][data-accent="emerald"]),\n  :host([data-theme="system"][data-accent="emerald"]) .sztb-root {\n    --sztb-accent: #34d399;\n    --sztb-accent-hover: #6ee7b7;\n    --sztb-accent-soft: rgba(52, 211, 153, 0.16);\n    --sztb-accent-ring: rgba(52, 211, 153, 0.36);\n  }\n\n  :host([data-theme="system"][data-accent="violet"]),\n  :host([data-theme="system"][data-accent="violet"]) .sztb-root {\n    --sztb-accent: #a78bfa;\n    --sztb-accent-hover: #c4b5fd;\n    --sztb-accent-soft: rgba(167, 139, 250, 0.16);\n    --sztb-accent-ring: rgba(167, 139, 250, 0.36);\n  }\n}\n\n/* ---------------------------------------------------------- 透明度与毛玻璃 */\n:host([data-opacity="94"]) .sztb-panel {\n  background: color-mix(in srgb, var(--sztb-bg) 94%, transparent);\n  backdrop-filter: blur(14px);\n  -webkit-backdrop-filter: blur(14px);\n}\n\n:host([data-opacity="86"]) .sztb-panel {\n  background: color-mix(in srgb, var(--sztb-bg) 86%, transparent);\n  backdrop-filter: blur(18px);\n  -webkit-backdrop-filter: blur(18px);\n}\n\n:host([data-font="large"]),\n:host([data-font="large"]) .sztb-root { --sztb-font-scale: 1.12; }\n\n:host([data-density="compact"]) .sztb-body { padding: 7px; }\n:host([data-density="compact"]) .sztb-card { padding: 8px 9px; gap: 6px; }\n:host([data-density="compact"]) .sztb-pane { gap: 7px; }\n:host([data-density="compact"]) .sztb-row { padding: 5px 7px; }\n\n:host([data-motion="reduce"]) .sztb-root * { transition: none !important; animation: none !important; }\n@media (prefers-reduced-motion: reduce) {\n  .sztb-root * { transition: none !important; animation: none !important; }\n}\n\n/* ---------------------------------------------------------- 细滚动条 */\n.sztb-root ::-webkit-scrollbar { width: 6px; height: 6px; }\n.sztb-root ::-webkit-scrollbar-track { background: transparent; }\n.sztb-root ::-webkit-scrollbar-thumb {\n  background: var(--sztb-border-strong);\n  border-radius: 999px;\n}\n.sztb-root ::-webkit-scrollbar-thumb:hover { background: var(--sztb-text-dim); }\n\n/* ---------------------------------------------------------- 悬浮球 */\n.sztb-ball {\n  position: fixed;\n  z-index: 2147483000;\n  flex: 0 0 auto;\n  width: 44px;\n  height: 44px;\n  aspect-ratio: 1 / 1;\n  border-radius: 50%;\n  background: linear-gradient(135deg, var(--sztb-accent), var(--sztb-accent-hover));\n  color: #fff;\n  display: none;\n  align-items: center;\n  justify-content: center;\n  font-size: calc(15px * var(--sztb-font-scale, 1));\n  font-weight: 700;\n  cursor: grab;\n  user-select: none;\n  border: 1.5px solid rgba(255, 255, 255, 0.38);\n  box-shadow: 0 8px 22px -4px rgba(15, 23, 42, 0.32), 0 0 0 1px rgba(0, 0, 0, 0.06);\n  transition: transform 0.16s ease, box-shadow 0.16s ease, left 0.16s ease;\n}\n\n.sztb-root[data-collapsed="true"] .sztb-ball {\n  display: flex;\n}\n\n.sztb-ball:hover {\n  transform: scale(1.07);\n  box-shadow: 0 10px 26px -4px var(--sztb-accent-ring), 0 4px 12px rgba(0, 0, 0, 0.22);\n}\n\n.sztb-ball:focus-visible {\n  outline: none;\n  box-shadow: 0 0 0 3px var(--sztb-accent-ring), 0 8px 22px -4px rgba(15, 23, 42, 0.32);\n}\n\n.sztb-ball:active { cursor: grabbing; }\n\n.sztb-ball[data-activity="running"]::after {\n  content: "";\n  position: absolute;\n  inset: -4px;\n  border-radius: 50%;\n  border: 2px solid var(--sztb-accent);\n  animation: sztb-ball-pulse 1.8s ease-out infinite;\n  pointer-events: none;\n}\n\n.sztb-ball[data-activity="warn"]::before,\n.sztb-ball[data-activity="error"]::before {\n  content: "";\n  position: absolute;\n  top: 1px;\n  right: 1px;\n  width: 11px;\n  height: 11px;\n  border-radius: 50%;\n  border: 2px solid var(--sztb-bg-panel);\n  background: var(--sztb-warn);\n}\n\n.sztb-ball[data-activity="error"]::before {\n  background: var(--sztb-danger);\n}\n\n@keyframes sztb-ball-pulse {\n  0% { transform: scale(0.96); opacity: 0.8; }\n  100% { transform: scale(1.28); opacity: 0; }\n}\n\n/* ---------------------------------------------------------- 面板 */\n.sztb-panel {\n  position: fixed;\n  z-index: 2147483001;\n  display: flex;\n  flex-direction: column;\n  background: var(--sztb-bg);\n  border: 1px solid var(--sztb-border);\n  border-radius: var(--sztb-radius);\n  box-shadow: var(--sztb-shadow);\n  overflow: hidden;\n  min-width: 290px;\n  min-height: 220px;\n}\n\n.sztb-root[data-collapsed="true"] .sztb-panel {\n  display: none;\n}\n\n.sztb-shake {\n  animation: sztb-shake 0.4s ease-in-out;\n}\n\n@keyframes sztb-shake {\n  0%, 100% { transform: translateX(0); }\n  20% { transform: translateX(-6px); }\n  40% { transform: translateX(6px); }\n  60% { transform: translateX(-4px); }\n  80% { transform: translateX(4px); }\n}\n\n.sztb-reveal {\n  animation: sztb-reveal 1.6s ease;\n  border-radius: var(--sztb-radius-sm);\n}\n\n@keyframes sztb-reveal {\n  0%, 100% { background-color: transparent; box-shadow: none; }\n  15%, 65% { background-color: var(--sztb-accent-soft); box-shadow: 0 0 0 2px var(--sztb-accent); }\n}\n\n/* ---------------------------------------------------------- 标题栏 */\n.sztb-head {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  height: 40px;\n  padding: 0 10px;\n  background: var(--sztb-bg-panel);\n  border-bottom: 1px solid var(--sztb-border);\n  cursor: move;\n  user-select: none;\n  flex: 0 0 auto;\n}\n\n.sztb-brand-dot {\n  flex: 0 0 auto;\n  width: 20px;\n  height: 20px;\n  border-radius: 6px;\n  background: linear-gradient(135deg, var(--sztb-accent), var(--sztb-accent-hover));\n  color: #fff;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  font-size: 11px;\n  font-weight: 700;\n  letter-spacing: 0;\n}\n\n.sztb-title {\n  flex: 1 1 auto;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-weight: 600;\n  font-size: calc(13px * var(--sztb-font-scale, 1));\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  min-width: 0;\n}\n\n.sztb-site-pill {\n  flex: 0 1 auto;\n  padding: 1px 7px;\n  border-radius: 999px;\n  background: var(--sztb-bg-alt);\n  border: 1px solid var(--sztb-border);\n  color: var(--sztb-text-dim);\n  font-size: calc(11px * var(--sztb-font-scale, 1));\n  font-weight: 500;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.sztb-head-pulse {\n  flex: 0 0 auto;\n  width: 8px;\n  height: 8px;\n  border-radius: 50%;\n  background: var(--sztb-accent);\n  box-shadow: 0 0 0 0 var(--sztb-accent-ring);\n  animation: sztb-dot-pulse 1.6s ease-out infinite;\n}\n\n.sztb-head-pulse[hidden] { display: none; }\n.sztb-head-pulse[data-kind="warn"] { background: var(--sztb-warn); animation: none; }\n.sztb-head-pulse[data-kind="error"] { background: var(--sztb-danger); animation: none; }\n\n@keyframes sztb-dot-pulse {\n  0% { box-shadow: 0 0 0 0 var(--sztb-accent-ring); }\n  70% { box-shadow: 0 0 0 6px transparent; }\n  100% { box-shadow: 0 0 0 0 transparent; }\n}\n\n.sztb-iconbtn {\n  flex: 0 0 auto;\n  width: 24px;\n  height: 24px;\n  padding: 0;\n  border: none;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--sztb-text-dim);\n  font-size: calc(13px * var(--sztb-font-scale, 1));\n  line-height: 1;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  cursor: pointer;\n  transition: background 0.14s ease, color 0.14s ease;\n}\n\n.sztb-iconbtn:hover {\n  background: var(--sztb-bg-alt);\n  color: var(--sztb-text);\n}\n\n.sztb-iconbtn:focus-visible {\n  outline: none;\n  box-shadow: 0 0 0 2px var(--sztb-accent-ring);\n}\n\n/* ---------------------------------------------------------- 标签栏 */\n.sztb-tabbar {\n  display: flex;\n  flex-wrap: nowrap;\n  align-items: center;\n  gap: 2px;\n  padding: 6px 8px;\n  border-bottom: 1px solid var(--sztb-border);\n  background: var(--sztb-bg-panel);\n  overflow-x: auto;\n  scrollbar-width: none;\n  flex: 0 0 auto;\n}\n\n.sztb-tabbar::-webkit-scrollbar { display: none; }\n\n.sztb-tab {\n  position: relative;\n  flex: 0 0 auto;\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 5px 10px;\n  border: none;\n  border-radius: 7px;\n  background: transparent;\n  color: var(--sztb-text-dim);\n  font-size: calc(12.5px * var(--sztb-font-scale, 1));\n  font-family: inherit;\n  cursor: pointer;\n  white-space: nowrap;\n  transition: background 0.14s ease, color 0.14s ease;\n}\n\n.sztb-tab:hover {\n  color: var(--sztb-text);\n  background: var(--sztb-bg-alt);\n}\n\n.sztb-tab:focus-visible {\n  outline: none;\n  box-shadow: 0 0 0 2px var(--sztb-accent-ring);\n}\n\n.sztb-tab[aria-selected="true"] {\n  color: var(--sztb-accent);\n  background: var(--sztb-accent-soft);\n  font-weight: 600;\n}\n\n.sztb-tab[aria-selected="true"]::after {\n  content: "";\n  position: absolute;\n  left: 10px;\n  right: 10px;\n  bottom: -6px;\n  height: 2px;\n  border-radius: 999px;\n  background: var(--sztb-accent);\n}\n\n.sztb-tab-dot {\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--sztb-accent);\n  flex: 0 0 auto;\n}\n\n.sztb-tab-dot[hidden] { display: none; }\n.sztb-tab-dot[data-kind="running"] { animation: sztb-dot-pulse 1.6s ease-out infinite; }\n.sztb-tab-dot[data-kind="warn"] { background: var(--sztb-warn); }\n.sztb-tab-dot[data-kind="error"] { background: var(--sztb-danger); }\n\n.sztb-tab-sep {\n  align-self: center;\n  flex: 0 0 auto;\n  width: 1px;\n  height: 16px;\n  margin: 0 4px;\n  background: var(--sztb-border);\n}\n\n/* ---------------------------------------------------------- 内容区 */\n.sztb-body {\n  flex: 1 1 auto;\n  overflow: auto;\n  padding: 10px;\n}\n\n.sztb-pane {\n  display: none;\n  flex-direction: column;\n  gap: 10px;\n}\n\n.sztb-pane[data-active="true"] {\n  display: flex;\n}\n\n/* ---------------------------------------------------------- 卡片与折叠区 */\n.sztb-card {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 10px 11px;\n  border-radius: 10px;\n  background: var(--sztb-surface);\n  border: 1px solid var(--sztb-border);\n}\n\n.sztb-card-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n}\n\n.sztb-card-title {\n  font-size: calc(12.5px * var(--sztb-font-scale, 1));\n  font-weight: 600;\n  color: var(--sztb-text);\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n\n.sztb-card-details {\n  border-radius: 10px;\n  background: var(--sztb-surface);\n  border: 1px solid var(--sztb-border);\n  overflow: hidden;\n}\n\n.sztb-card-details > summary {\n  list-style: none;\n  cursor: pointer;\n  padding: 9px 11px;\n  font-size: calc(12.5px * var(--sztb-font-scale, 1));\n  font-weight: 600;\n  color: var(--sztb-text);\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  user-select: none;\n  transition: background 0.12s ease;\n}\n\n.sztb-card-details > summary::-webkit-details-marker { display: none; }\n.sztb-card-details > summary:hover { background: var(--sztb-bg-alt); }\n.sztb-card-details > summary::after {\n  content: "▸";\n  font-size: 11px;\n  color: var(--sztb-text-dim);\n  transition: transform 0.15s ease;\n  flex: 0 0 auto;\n}\n.sztb-card-details[open] > summary::after { transform: rotate(90deg); }\n.sztb-card-details[open] > summary { border-bottom: 1px solid var(--sztb-border); }\n\n.sztb-card-details-body {\n  padding: 10px 11px;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n\n.sztb-summary-meta {\n  font-weight: 400;\n  font-size: calc(11.5px * var(--sztb-font-scale, 1));\n  color: var(--sztb-text-dim);\n  margin-left: auto;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n/* ---------------------------------------------------------- 分段切换条 */\n.sztb-seg-tabs {\n  display: flex;\n  gap: 3px;\n  padding: 3px;\n  border-radius: 8px;\n  background: var(--sztb-bg-alt);\n  border: 1px solid var(--sztb-border);\n  flex: 0 0 auto;\n}\n\n.sztb-seg-tab {\n  flex: 1 1 0;\n  border: none;\n  border-radius: 6px;\n  padding: 4px 8px;\n  background: transparent;\n  color: var(--sztb-text-dim);\n  font-family: inherit;\n  font-size: calc(12px * var(--sztb-font-scale, 1));\n  font-weight: 500;\n  cursor: pointer;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 5px;\n  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;\n}\n\n.sztb-seg-tab:hover { color: var(--sztb-text); }\n.sztb-seg-tab[aria-selected="true"] {\n  background: var(--sztb-surface);\n  color: var(--sztb-text);\n  font-weight: 600;\n  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);\n}\n\n.sztb-badge-count {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 17px;\n  height: 16px;\n  padding: 0 5px;\n  border-radius: 999px;\n  font-size: 10.5px;\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n  background: var(--sztb-bg-alt);\n  color: var(--sztb-text-dim);\n}\n\n.sztb-badge-count[hidden] { display: none; }\n.sztb-badge-count[data-tone="warn"] { background: var(--sztb-warn-bg); color: var(--sztb-warn-text); }\n.sztb-badge-count[data-tone="error"] { background: var(--sztb-danger-bg); color: var(--sztb-danger); }\n\n/* ---------------------------------------------------------- 状态胶囊 & KPI */\n.sztb-kpi-row {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 5px;\n}\n\n.sztb-pill {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 2px 8px;\n  border-radius: 999px;\n  border: 1px solid var(--sztb-border);\n  background: var(--sztb-bg);\n  color: var(--sztb-text-dim);\n  font-family: inherit;\n  font-size: calc(11.5px * var(--sztb-font-scale, 1));\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n}\n\nbutton.sztb-pill {\n  cursor: pointer;\n  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;\n}\n\nbutton.sztb-pill:hover {\n  border-color: var(--sztb-border-strong);\n  color: var(--sztb-text);\n}\n\nbutton.sztb-pill[aria-pressed="true"] {\n  background: var(--sztb-accent-soft);\n  border-color: var(--sztb-accent);\n  color: var(--sztb-accent);\n  font-weight: 600;\n}\n\n.sztb-pill[data-tone="ok"] { background: var(--sztb-ok-bg); border-color: transparent; color: var(--sztb-ok); }\n.sztb-pill[data-tone="warn"] { background: var(--sztb-warn-bg); border-color: transparent; color: var(--sztb-warn-text); }\n.sztb-pill[data-tone="error"] { background: var(--sztb-danger-bg); border-color: transparent; color: var(--sztb-danger); }\n.sztb-pill[data-tone="accent"] { background: var(--sztb-accent-soft); border-color: transparent; color: var(--sztb-accent); }\n\n/* ---------------------------------------------------------- 外观偏好网格 */\n.sztb-pref-grid {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n}\n\n.sztb-pref-item {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n}\n\n.sztb-shortcut-hint {\n  font-size: calc(11.5px * var(--sztb-font-scale, 1));\n  color: var(--sztb-text-dim);\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  flex-wrap: wrap;\n  padding-top: 2px;\n}\n\n.sztb-shortcut-hint kbd {\n  padding: 1px 5px;\n  border-radius: 4px;\n  border: 1px solid var(--sztb-border-strong);\n  background: var(--sztb-bg-alt);\n  color: var(--sztb-text);\n  font-family: Consolas, "Cascadia Mono", monospace;\n  font-size: 11px;\n}\n\n/* ---------------------------------------------------------- 表单控件与开关 */\n.sztb-row {\n  display: flex;\n  align-items: flex-start;\n  gap: 9px;\n  padding: 7px 8px;\n  border-radius: var(--sztb-radius-sm);\n  transition: background 0.12s ease;\n}\n\n.sztb-row:hover {\n  background: var(--sztb-bg-alt);\n}\n\n.sztb-row-switch {\n  align-items: center;\n  justify-content: space-between;\n}\n\n.sztb-row input[type="checkbox"]:not(.sztb-switch) {\n  flex: 0 0 auto;\n  margin: 2px 0 0;\n  width: 15px;\n  height: 15px;\n  accent-color: var(--sztb-accent);\n  cursor: pointer;\n}\n\n/* 现代滑动开关（保留原生 checkbox 语义与无障碍焦点环） */\ninput.sztb-switch {\n  appearance: none;\n  -webkit-appearance: none;\n  position: relative;\n  flex: 0 0 auto;\n  width: 34px;\n  height: 19px;\n  margin: 0;\n  border-radius: 999px;\n  border: 1px solid var(--sztb-border-strong);\n  background: var(--sztb-bg-alt);\n  cursor: pointer;\n  transition: background 0.16s ease, border-color 0.16s ease;\n}\n\ninput.sztb-switch::after {\n  content: "";\n  position: absolute;\n  top: 2px;\n  left: 2px;\n  width: 13px;\n  height: 13px;\n  border-radius: 50%;\n  background: #fff;\n  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);\n  transition: transform 0.16s ease;\n}\n\ninput.sztb-switch:checked {\n  background: var(--sztb-accent);\n  border-color: var(--sztb-accent);\n}\n\ninput.sztb-switch:checked::after {\n  transform: translateX(15px);\n}\n\ninput.sztb-switch:focus-visible {\n  outline: none;\n  box-shadow: 0 0 0 3px var(--sztb-accent-ring);\n}\n\ninput.sztb-switch:disabled {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n\n.sztb-row-main {\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.sztb-row-label {\n  display: block;\n  font-size: calc(12.5px * var(--sztb-font-scale, 1));\n  font-weight: 500;\n  cursor: pointer;\n}\n\n.sztb-row-desc {\n  display: block;\n  color: var(--sztb-text-dim);\n  font-size: calc(11.5px * var(--sztb-font-scale, 1));\n  margin-top: 1px;\n  word-break: break-word;\n}\n\n.sztb-risk {\n  display: inline-block;\n  margin-left: 6px;\n  padding: 0 5px;\n  border-radius: 4px;\n  font-size: calc(10.5px * var(--sztb-font-scale, 1));\n  font-weight: 600;\n  vertical-align: 1px;\n}\n\n.sztb-risk[data-risk="trace"] {\n  background: var(--sztb-warn-bg);\n  color: var(--sztb-warn-text);\n}\n\n.sztb-risk[data-risk="irreversible"] {\n  background: var(--sztb-danger-bg);\n  color: var(--sztb-danger);\n}\n\n.sztb-field {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  margin-bottom: 6px;\n}\n\n.sztb-field:last-child { margin-bottom: 0; }\n\n.sztb-field-label {\n  font-size: calc(12px * var(--sztb-font-scale, 1));\n  font-weight: 500;\n  color: var(--sztb-text);\n}\n\n.sztb-field-desc {\n  font-size: calc(11.5px * var(--sztb-font-scale, 1));\n  line-height: 1.45;\n  color: var(--sztb-text-dim);\n  word-break: break-word;\n}\n\n.sztb-field-desc[data-kind="error"] { color: var(--sztb-danger); }\n.sztb-field-desc[data-kind="ok"] { color: var(--sztb-ok); }\n\n.sztb-input,\n.sztb-select {\n  width: 100%;\n  padding: 6px 8px;\n  border: 1px solid var(--sztb-border);\n  border-radius: 7px;\n  font-size: calc(12.5px * var(--sztb-font-scale, 1));\n  font-family: inherit;\n  color: var(--sztb-text);\n  background: var(--sztb-bg-panel);\n  box-sizing: border-box;\n  transition: border-color 0.14s ease, box-shadow 0.14s ease;\n}\n\n.sztb-input:focus,\n.sztb-select:focus {\n  outline: none;\n  border-color: var(--sztb-accent);\n  box-shadow: 0 0 0 2.5px var(--sztb-accent-soft);\n}\n\n.sztb-input:disabled,\n.sztb-select:disabled {\n  opacity: 0.5;\n  cursor: not-allowed;\n}\n\n.sztb-input::placeholder {\n  color: var(--sztb-text-dim);\n  opacity: 0.78;\n}\n\n.sztb-select { cursor: pointer; }\n\n/* 数字步进器 */\n.sztb-stepper {\n  display: flex;\n  align-items: stretch;\n  width: 100%;\n  min-width: 0;\n}\n\n.sztb-stepper > .sztb-input {\n  flex: 1 1 auto;\n  width: auto;\n  min-width: 0;\n  border-radius: 0;\n  text-align: center;\n  -moz-appearance: textfield;\n  appearance: textfield;\n}\n\n.sztb-stepper > .sztb-input::-webkit-outer-spin-button,\n.sztb-stepper > .sztb-input::-webkit-inner-spin-button {\n  -webkit-appearance: none;\n  margin: 0;\n}\n\n.sztb-stepper-btn {\n  flex: 0 0 auto;\n  width: 28px;\n  padding: 0;\n  border: 1px solid var(--sztb-border);\n  background: var(--sztb-bg-alt);\n  color: var(--sztb-text);\n  font-size: calc(14px * var(--sztb-font-scale, 1));\n  line-height: 1;\n  cursor: pointer;\n  transition: background 0.12s ease, color 0.12s ease;\n}\n\n.sztb-stepper-btn:first-child { border-radius: 7px 0 0 7px; border-right: 0; }\n.sztb-stepper-btn:last-child { border-radius: 0 7px 7px 0; border-left: 0; }\n.sztb-stepper-btn:hover:not(:disabled) { background: var(--sztb-accent-soft); color: var(--sztb-accent); }\n.sztb-stepper-btn:disabled { opacity: 0.4; cursor: not-allowed; }\n\n.sztb-field-row {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n}\n\n.sztb-field-row > .sztb-field {\n  flex: 1 1 0;\n  min-width: 0;\n}\n\n.sztb-field-hint {\n  font-size: calc(11.5px * var(--sztb-font-scale, 1));\n  line-height: 1.45;\n  color: var(--sztb-warn-text);\n}\n\n[hidden].sztb-field,\n[hidden].sztb-card,\n[hidden].sztb-card-details,\n.sztb-field-hint[hidden] {\n  display: none;\n}\n\n.sztb-field[data-invalid="true"] .sztb-input,\n.sztb-field[data-invalid="true"] .sztb-select {\n  border-color: var(--sztb-warn);\n}\n\n/* ---------------------------------------------------------- 按钮体系 */\n.sztb-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 4px;\n  padding: 5px 11px;\n  border: 1px solid var(--sztb-border-strong);\n  border-radius: 7px;\n  background: var(--sztb-surface);\n  color: var(--sztb-text);\n  font-size: calc(12px * var(--sztb-font-scale, 1));\n  font-weight: 500;\n  font-family: inherit;\n  cursor: pointer;\n  white-space: nowrap;\n  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;\n}\n\n.sztb-btn:hover:not(:disabled) {\n  background: var(--sztb-bg-alt);\n  border-color: var(--sztb-text-dim);\n}\n\n.sztb-btn:focus-visible {\n  outline: none;\n  box-shadow: 0 0 0 2.5px var(--sztb-accent-ring);\n}\n\n.sztb-btn:disabled {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n\n.sztb-btn[data-variant="primary"] {\n  background: var(--sztb-accent);\n  border-color: var(--sztb-accent);\n  color: #fff;\n}\n\n.sztb-btn[data-variant="primary"]:hover:not(:disabled) {\n  background: var(--sztb-accent-hover);\n  border-color: var(--sztb-accent-hover);\n}\n\n.sztb-btn[data-variant="soft"] {\n  background: var(--sztb-accent-soft);\n  border-color: transparent;\n  color: var(--sztb-accent);\n}\n\n.sztb-btn[data-variant="soft"]:hover:not(:disabled) {\n  filter: brightness(0.95);\n}\n\n.sztb-btn[data-variant="danger"] {\n  background: var(--sztb-danger);\n  border-color: var(--sztb-danger);\n  color: #fff;\n}\n\n.sztb-btn[data-variant="danger"]:hover:not(:disabled) {\n  background: var(--sztb-danger-hover);\n  border-color: var(--sztb-danger-hover);\n}\n\n.sztb-btn[data-variant="ghost"] {\n  background: transparent;\n  border-color: transparent;\n  color: var(--sztb-text-dim);\n  padding: 3px 7px;\n}\n\n.sztb-btn[data-variant="ghost"]:hover:not(:disabled) {\n  background: var(--sztb-bg-alt);\n  color: var(--sztb-text);\n}\n\n.sztb-btn[data-size="sm"] {\n  padding: 3px 8px;\n  font-size: calc(11.5px * var(--sztb-font-scale, 1));\n  border-radius: 6px;\n}\n\n.sztb-group-title {\n  margin: 8px 0 2px;\n  font-size: calc(12px * var(--sztb-font-scale, 1));\n  font-weight: 600;\n  color: var(--sztb-text-dim);\n}\n\n.sztb-group-title:first-child { margin-top: 0; }\n\n.sztb-empty {\n  padding: 16px 10px;\n  text-align: center;\n  color: var(--sztb-text-dim);\n  font-size: calc(12px * var(--sztb-font-scale, 1));\n  line-height: 1.6;\n  white-space: pre-line;\n}\n\n.sztb-note {\n  padding: 8px 10px;\n  border-left: 3px solid var(--sztb-border-strong);\n  border-radius: 0 7px 7px 0;\n  background: var(--sztb-bg-alt);\n  color: var(--sztb-text-dim);\n  font-size: calc(12px * var(--sztb-font-scale, 1));\n  line-height: 1.55;\n}\n\n/* ---------------------------------------------------------- 日志面板 */\n.sztb-log {\n  font-family: Consolas, "Cascadia Mono", ui-monospace, monospace;\n  font-size: calc(11.5px * var(--sztb-font-scale, 1));\n  line-height: 1.6;\n  white-space: pre-wrap;\n  word-break: break-all;\n  margin: 0;\n  flex: 1 1 auto;\n}\n\n.sztb-log-line {\n  padding: 1px 4px;\n  border-radius: 3px;\n}\n\n.sztb-log-line:hover { background: var(--sztb-bg-alt); }\n.sztb-log-line[data-level="warn"] { color: var(--sztb-warn-text); background: var(--sztb-warn-bg); }\n.sztb-log-line[data-level="error"] { color: var(--sztb-danger); background: var(--sztb-danger-bg); }\n.sztb-log-line[data-level="debug"] { color: var(--sztb-text-dim); }\n\n.sztb-toolbar {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  flex: 0 0 auto;\n  align-items: center;\n}\n\n/* ---------------------------------------------------------- 诊断网格 */\n.sztb-kv-grid {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 6px;\n}\n\n.sztb-kv-cell {\n  padding: 6px 8px;\n  border-radius: 7px;\n  background: var(--sztb-bg);\n  border: 1px solid var(--sztb-border);\n  min-width: 0;\n}\n\n.sztb-kv-label {\n  font-size: 11px;\n  color: var(--sztb-text-dim);\n}\n\n.sztb-kv-val {\n  font-size: calc(12px * var(--sztb-font-scale, 1));\n  font-weight: 500;\n  color: var(--sztb-text);\n  word-break: break-word;\n  font-variant-numeric: tabular-nums;\n}\n\n.sztb-kv-val[data-tone="ok"] { color: var(--sztb-ok); }\n.sztb-kv-val[data-tone="warn"] { color: var(--sztb-warn-text); }\n.sztb-kv-val[data-tone="error"] { color: var(--sztb-danger); }\n\n/* ---------------------------------------------------------- Toast */\n.sztb-toasts {\n  position: fixed;\n  z-index: 2147483003;\n  left: 50%;\n  bottom: 24px;\n  transform: translateX(-50%);\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  align-items: center;\n  max-width: min(480px, calc(100vw - 24px));\n  pointer-events: none;\n}\n\n.sztb-toast {\n  pointer-events: auto;\n  max-width: 100%;\n  padding: 8px 12px;\n  border-radius: 9px;\n  background: rgba(15, 23, 42, 0.92);\n  backdrop-filter: blur(8px);\n  color: #fff;\n  font-size: calc(12.5px * var(--sztb-font-scale, 1));\n  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);\n  animation: sztb-toast-in 0.16s ease;\n  word-break: break-word;\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n}\n\n.sztb-toast[data-kind="error"] { background: rgba(185, 28, 28, 0.94); }\n.sztb-toast[data-kind="warn"] { background: rgba(180, 83, 9, 0.94); }\n.sztb-toast[data-kind="success"] { background: rgba(21, 128, 61, 0.94); }\n\n.sztb-toast-text { flex: 1; }\n\n.sztb-toast-close {\n  flex: none;\n  cursor: pointer;\n  border: 0;\n  background: transparent;\n  color: inherit;\n  font-size: calc(14px * var(--sztb-font-scale, 1));\n  line-height: 1;\n  padding: 0 0 0 2px;\n  opacity: 0.78;\n}\n\n.sztb-toast-close:hover { opacity: 1; }\n\n@keyframes sztb-toast-in {\n  from { opacity: 0; transform: translateY(8px); }\n  to { opacity: 1; transform: none; }\n}\n\n/* ---------------------------------------------------------- 确认框 */\n.sztb-modal-mask {\n  position: fixed;\n  inset: 0;\n  z-index: 2147483002;\n  background: rgba(15, 23, 42, 0.45);\n  backdrop-filter: blur(3px);\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n\n.sztb-modal {\n  width: 320px;\n  max-width: calc(100vw - 32px);\n  background: var(--sztb-bg-panel);\n  border: 1px solid var(--sztb-border);\n  border-radius: 12px;\n  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);\n  overflow: hidden;\n}\n\n.sztb-modal-title {\n  padding: 13px 15px 0;\n  font-weight: 600;\n  font-size: calc(14px * var(--sztb-font-scale, 1));\n}\n\n.sztb-modal-title[data-danger="true"] { color: var(--sztb-danger); }\n\n.sztb-modal-body {\n  padding: 8px 15px 15px;\n  font-size: calc(12.5px * var(--sztb-font-scale, 1));\n  color: var(--sztb-text-dim);\n  white-space: pre-wrap;\n  word-break: break-word;\n}\n\n.sztb-modal-foot {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n  padding: 10px 15px;\n  background: var(--sztb-bg-alt);\n  border-top: 1px solid var(--sztb-border);\n}\n\n.sztb-auth-mask {\n  z-index: 2147483003;\n  background: rgba(15, 23, 42, 0.56);\n}\n\n.sztb-auth-box { width: 370px; }\n\n/* ---------------------------------------------------------- 缩放手柄 */\n.sztb-resize {\n  position: absolute;\n  right: 0;\n  bottom: 0;\n  width: 14px;\n  height: 14px;\n  cursor: nwse-resize;\n  background: linear-gradient(\n    135deg,\n    transparent 0 50%,\n    var(--sztb-border-strong) 50% 60%,\n    transparent 60% 72%,\n    var(--sztb-border-strong) 72% 82%,\n    transparent 82%\n  );\n}\n\n/* ---------------------------------------------------------- 进度条与课程树 */\n.sztb-bar {\n  height: 7px;\n  border-radius: 999px;\n  background: var(--sztb-bg-alt);\n  overflow: hidden;\n}\n\n.sztb-bar-fill {\n  height: 100%;\n  border-radius: 999px;\n  background: linear-gradient(90deg, var(--sztb-accent), var(--sztb-accent-hover));\n  transition: width 0.25s ease;\n}\n\n.sztb-table {\n  width: 100%;\n  border-collapse: collapse;\n  font-size: calc(12px * var(--sztb-font-scale, 1));\n}\n\n.sztb-table th,\n.sztb-table td {\n  padding: 4px 6px;\n  border-bottom: 1px solid var(--sztb-border);\n  text-align: left;\n  vertical-align: top;\n  word-break: break-all;\n}\n\n.sztb-table th {\n  color: var(--sztb-text-dim);\n  font-weight: 600;\n  white-space: nowrap;\n}\n\n.sztb-tree {\n  max-height: 220px;\n  overflow-y: auto;\n  font-size: calc(12px * var(--sztb-font-scale, 1));\n  border: 1px solid var(--sztb-border);\n  border-radius: 8px;\n  background: var(--sztb-bg);\n  padding: 3px 0;\n}\n\n.sztb-tree-row {\n  display: flex;\n  gap: 5px;\n  padding: 2px 6px;\n  line-height: 1.5;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.sztb-tree-row[data-current="true"] {\n  background: var(--sztb-accent-soft);\n  box-shadow: inset 3px 0 0 var(--sztb-accent);\n  color: var(--sztb-accent);\n  font-weight: 600;\n}\n\n.sztb-tree-mark {\n  flex: none;\n  width: 1.15em;\n}\n\n.sztb-status-line {\n  font-size: calc(12.5px * var(--sztb-font-scale, 1));\n  font-weight: 600;\n  line-height: 1.45;\n  word-break: break-word;\n}\n\n.sztb-notices {\n  max-height: 180px;\n  overflow-y: auto;\n  font-size: calc(11.5px * var(--sztb-font-scale, 1));\n  border: 1px solid var(--sztb-border);\n  border-radius: 8px;\n  background: var(--sztb-bg);\n  padding: 4px 6px;\n}\n\n.sztb-notice-row {\n  display: flex;\n  gap: 5px;\n  line-height: 1.55;\n}\n\n.sztb-notice-time {\n  flex: none;\n  color: var(--sztb-text-dim);\n  font-variant-numeric: tabular-nums;\n}\n\n.sztb-notice-kind {\n  flex: none;\n  width: 1em;\n  text-align: center;\n}\n\n.sztb-notice-row[data-kind="warn"] .sztb-notice-kind { color: var(--sztb-warn-text); }\n.sztb-notice-row[data-kind="error"] .sztb-notice-kind { color: var(--sztb-danger); }\n.sztb-notice-row[data-kind="success"] .sztb-notice-kind { color: var(--sztb-ok); }\n.sztb-notice-text { word-break: break-word; }\n';
 
   // src/common/core/log.ts
   var LEVEL_RANK = { debug: 10, info: 20, warn: 30, error: 40 };
@@ -416,6 +416,55 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     return backend.keys().filter((k) => k.startsWith(NS_PREFIX)).map((k) => k.slice(NS_PREFIX.length)).sort();
   }
 
+  // src/common/core/activity.ts
+  var activities = /* @__PURE__ */ new Map();
+  var listeners2 = /* @__PURE__ */ new Set();
+  function emit() {
+    for (const fn of [...listeners2]) {
+      try {
+        fn();
+      } catch {
+      }
+    }
+  }
+  var KIND_WEIGHT = {
+    running: 1,
+    warn: 2,
+    error: 3
+  };
+  function setActivity(id, item) {
+    if (item === null) {
+      if (!activities.delete(id)) return;
+      emit();
+      return;
+    }
+    const prev = activities.get(id);
+    if (prev !== void 0 && prev.tabId === item.tabId && prev.label === item.label && prev.kind === item.kind) {
+      return;
+    }
+    activities.set(id, { id, ...item });
+    emit();
+  }
+  function activeActivities() {
+    return [...activities.values()].sort((a, b) => KIND_WEIGHT[b.kind] - KIND_WEIGHT[a.kind]);
+  }
+  function tabActivityKind(tabId) {
+    let best = null;
+    for (const item of activities.values()) {
+      if (item.tabId !== tabId) continue;
+      if (best === null || KIND_WEIGHT[item.kind] > KIND_WEIGHT[best]) {
+        best = item.kind;
+      }
+    }
+    return best;
+  }
+  function subscribeActivity(fn) {
+    listeners2.add(fn);
+    return () => {
+      listeners2.delete(fn);
+    };
+  }
+
   // src/common/ui/tab-order.ts
   var COMMON_SITE_ID = "common";
   var DEFAULT_ORDER = 1e3;
@@ -497,20 +546,25 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       const id = `sztb-tab-${tab.id}`;
       const style = tab.css ? el("style", { text: tab.css }) : void 0;
       if (style) this.shadowRoot.appendChild(style);
-      const button4 = el("button", {
-        class: "sztb-tab",
-        text: tab.title,
-        attrs: {
-          type: "button",
-          role: "tab",
-          id,
-          tabindex: -1,
-          "aria-selected": "false",
-          "aria-controls": `${id}-panel`,
-          "data-tab": tab.id
+      const dot = el("span", { class: "sztb-tab-dot", attrs: { hidden: true, "aria-hidden": "true" } });
+      const button4 = el(
+        "button",
+        {
+          class: "sztb-tab",
+          attrs: {
+            type: "button",
+            role: "tab",
+            id,
+            tabindex: -1,
+            "aria-selected": "false",
+            "aria-controls": `${id}-panel`,
+            "data-tab": tab.id
+          },
+          on: { click: () => this.activate(tab.id) }
         },
-        on: { click: () => this.activate(tab.id) }
-      });
+        el("span", { text: tab.title }),
+        dot
+      );
       this.tabbar.appendChild(button4);
       const pane = el("div", {
         class: "sztb-pane",
@@ -526,7 +580,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         log.error(`标签页 ${tab.id} 挂载失败`, err);
         pane.appendChild(el("div", { class: "sztb-empty", text: `该标签页加载失败：${String(err)}` }));
       }
-      this.mounted.set(tab.id, { button: button4, style, pane, dispose });
+      this.mounted.set(tab.id, { button: button4, dot, style, pane, dispose });
+      this.syncActivity();
     }
     /** 切到某个标签页；给了 `anchorSelector` 就再滚到该标签页里的对应位置并高亮 */
     activate(tabId, anchorSelector) {
@@ -558,9 +613,25 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         next.button.setAttribute("aria-selected", "true");
         next.button.tabIndex = 0;
         next.pane.dataset["active"] = "true";
+        if (typeof next.button.scrollIntoView === "function") {
+          next.button.scrollIntoView({ inline: "nearest", block: "nearest" });
+        }
         this.current = tabId;
       }
       return true;
+    }
+    /** 根据全局活动状态广播更新每个标签页的小圆点。 */
+    syncActivity() {
+      for (const [tabId, item] of this.mounted) {
+        const kind = tabActivityKind(tabId);
+        if (kind === null) {
+          item.dot.hidden = true;
+          delete item.dot.dataset["kind"];
+        } else {
+          item.dot.hidden = false;
+          item.dot.dataset["kind"] = kind;
+        }
+      }
     }
     destroy() {
       for (const [tabId, item] of this.mounted) {
@@ -584,22 +655,152 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     });
   }
 
+  // src/common/core/notify.ts
+  var NOTIFY_KEY = "ui:notify:enabled";
+  var MAX_BLINKS = 6;
+  var BLINK_INTERVAL_MS = 900;
+  var blinkTimer = null;
+  var originalTitle = null;
+  var listeningVisibility = false;
+  function isSystemNotifyEnabled() {
+    return read(NOTIFY_KEY, false) === true;
+  }
+  function setSystemNotifyEnabled(enabled) {
+    write(NOTIFY_KEY, enabled);
+  }
+  async function requestNotifyPermission() {
+    if (typeof Notification === "undefined" || typeof Notification.requestPermission !== "function") {
+      return "unsupported";
+    }
+    if (Notification.permission === "granted") return "granted";
+    if (Notification.permission === "denied") return "denied";
+    try {
+      const result = await Notification.requestPermission();
+      return result === "granted" ? "granted" : "denied";
+    } catch {
+      return "denied";
+    }
+  }
+  function stopTitleBlink() {
+    if (blinkTimer !== null && typeof window !== "undefined") {
+      window.clearInterval(blinkTimer);
+      blinkTimer = null;
+    }
+    if (originalTitle !== null && typeof document !== "undefined") {
+      document.title = originalTitle;
+      originalTitle = null;
+    }
+  }
+  function ensureVisibilityListener() {
+    if (listeningVisibility || typeof document === "undefined") return;
+    listeningVisibility = true;
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) stopTitleBlink();
+    });
+  }
+  function startTitleBlink(label) {
+    if (typeof document === "undefined" || typeof window === "undefined") return;
+    stopTitleBlink();
+    ensureVisibilityListener();
+    originalTitle = document.title;
+    const flashTitle = `【${label}】${originalTitle}`;
+    let count = 0;
+    let showFlash = true;
+    document.title = flashTitle;
+    blinkTimer = window.setInterval(() => {
+      count += 1;
+      if (!document.hidden || count >= MAX_BLINKS) {
+        stopTitleBlink();
+        return;
+      }
+      showFlash = !showFlash;
+      document.title = showFlash ? flashTitle : originalTitle ?? "";
+    }, BLINK_INTERVAL_MS);
+  }
+  function sendSystemNotice(title, body, opts = {}) {
+    if (!isSystemNotifyEnabled()) return;
+    if (typeof document === "undefined") return;
+    const onlyWhenHidden = opts.onlyWhenHidden !== false;
+    if (onlyWhenHidden && !document.hidden) return;
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      try {
+        const note = new Notification(title, {
+          body,
+          ...opts.tag !== void 0 ? { tag: opts.tag } : {}
+        });
+        note.onclick = () => {
+          try {
+            window.focus();
+            note.close();
+          } catch {
+          }
+        };
+        return;
+      } catch {
+      }
+    }
+    if (document.hidden) {
+      startTitleBlink(title);
+    }
+  }
+
   // src/common/ui/display.ts
   var preferences = [
     { key: "theme", label: "主题", choices: [["system", "跟随系统"], ["light", "浅色"], ["dark", "深色"]] },
+    {
+      key: "accent",
+      label: "强调色",
+      choices: [["blue", "海湾蓝"], ["szu", "荔园红"], ["emerald", "松柏绿"], ["violet", "紫荆紫"]]
+    },
+    {
+      key: "opacity",
+      label: "面板透明度",
+      choices: [["100", "不透明"], ["94", "微透毛玻璃"], ["86", "轻透毛玻璃"]]
+    },
     { key: "font", label: "字号", choices: [["normal", "标准"], ["large", "大字"]] },
     { key: "density", label: "间距", choices: [["comfortable", "舒适"], ["compact", "紧凑"]] },
     { key: "motion", label: "动画", choices: [["system", "跟随系统"], ["reduce", "减少动画"]] }
   ];
+  var listeners3 = /* @__PURE__ */ new Set();
+  function notify() {
+    for (const fn of [...listeners3]) {
+      try {
+        fn();
+      } catch {
+      }
+    }
+  }
+  function subscribeDisplayPreferences(fn) {
+    listeners3.add(fn);
+    return () => {
+      listeners3.delete(fn);
+    };
+  }
   function current(pref) {
     const value = read(`ui:display:${pref.key}`, "");
     return pref.choices.some(([key]) => key === value) ? value : pref.choices[0][0];
   }
+  function resolvedIsDark() {
+    const theme = read("ui:display:theme", "system");
+    if (theme === "dark") return true;
+    if (theme === "light") return false;
+    return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
   function applyDisplayPreferences(host) {
     for (const pref of preferences) host.dataset[pref.key] = current(pref);
   }
+  function toggleQuickTheme(host) {
+    const next = resolvedIsDark() ? "light" : "dark";
+    write("ui:display:theme", next);
+    applyDisplayPreferences(host);
+    notify();
+    return next;
+  }
   function renderDisplayPreferences(root) {
-    const panel3 = el("div", { class: "sztb-field" }, el("div", { class: "sztb-group-title", text: "显示偏好" }));
+    const card = el("section", { class: "sztb-card" });
+    card.appendChild(el("div", { class: "sztb-card-title", text: "外观与交互" }));
+    const grid = el("div", { class: "sztb-pref-grid" });
+    const selects = /* @__PURE__ */ new Map();
     for (const pref of preferences) {
       const id = `sztb-display-${pref.key}`;
       const select = el(
@@ -612,19 +813,74 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         write(`ui:display:${pref.key}`, select.value);
         const shadow = root.getRootNode();
         if (shadow.host) applyDisplayPreferences(shadow.host);
+        notify();
       });
-      panel3.append(el("label", { class: "sztb-field-label", text: pref.label, attrs: { for: id } }), select);
+      selects.set(pref.key, select);
+      grid.appendChild(
+        el("div", { class: "sztb-pref-item" }, el("label", { class: "sztb-field-label", text: pref.label, attrs: { for: id } }), select)
+      );
     }
-    return panel3;
+    card.appendChild(grid);
+    const notifyStatus = el("div", { class: "sztb-field-desc", attrs: { role: "status" } });
+    const notifyCheck = el("input", {
+      class: "sztb-switch",
+      attrs: { type: "checkbox", id: "sztb-display-notify" }
+    });
+    notifyCheck.checked = isSystemNotifyEnabled();
+    notifyCheck.addEventListener("change", () => {
+      const want = notifyCheck.checked;
+      setSystemNotifyEnabled(want);
+      if (!want) {
+        notifyStatus.textContent = "已关闭后台系统通知与标题闪烁。";
+        return;
+      }
+      notifyStatus.textContent = "正在请求系统通知权限…";
+      void requestNotifyPermission().then((perm) => {
+        if (perm === "granted") {
+          notifyStatus.textContent = "已开启系统通知：任务完成、抢到课或需验证码时会提醒。";
+        } else if (perm === "unsupported") {
+          notifyStatus.textContent = "当前环境不支持系统通知，将在后台闪烁网页标题提醒。";
+        } else {
+          notifyStatus.textContent = "系统通知权限未授权，将在后台闪烁网页标题提醒。";
+        }
+      });
+    });
+    const notifyRow = el(
+      "div",
+      { class: "sztb-row sztb-row-switch" },
+      el(
+        "div",
+        { class: "sztb-row-main" },
+        el("label", { class: "sztb-row-label", text: "后台关键事件通知", attrs: { for: "sztb-display-notify" } }),
+        el("span", { class: "sztb-row-desc", text: "切到其他标签页时，对完成 / 抢课命中 / 验证码弹窗发送系统通知。" })
+      ),
+      notifyCheck
+    );
+    card.appendChild(notifyRow);
+    card.appendChild(notifyStatus);
+    card.appendChild(
+      el("div", { class: "sztb-shortcut-hint" }, "全局快捷键：", el("kbd", { text: "Alt" }), " + ", el("kbd", { text: "Shift" }), " + ", el("kbd", { text: "S" }), " 快速展开或收起面板")
+    );
+    const off = subscribeDisplayPreferences(() => {
+      if (!card.isConnected) {
+        off();
+        return;
+      }
+      for (const pref of preferences) {
+        const select = selects.get(pref.key);
+        if (select) select.value = current(pref);
+      }
+    });
+    return card;
   }
 
   // src/common/ui/panel-geometry.ts
   var BALL_SIZE = 44;
   var VIEWPORT_MARGIN = 8;
-  var DEFAULT_SIZE = { width: 344, height: 430 };
-  var MIN_SIZE = { width: 260, height: 180 };
-  var HEAD_HEIGHT = 37;
-  var COLLAPSE_BTN_INSET = 21;
+  var DEFAULT_SIZE = { width: 384, height: 480 };
+  var MIN_SIZE = { width: 290, height: 220 };
+  var HEAD_HEIGHT = 40;
+  var COLLAPSE_BTN_INSET = 22;
   function isPos(v) {
     return typeof v === "object" && v !== null && typeof v.left === "number" && typeof v.top === "number";
   }
@@ -647,6 +903,16 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       left: Math.min(Math.max(pos.left, VIEWPORT_MARGIN), maxLeft),
       top: Math.min(Math.max(pos.top, VIEWPORT_MARGIN), maxTop)
     };
+  }
+  function snapBallToEdge(pos, viewportWidth, threshold = 24) {
+    const rightEdge = Math.max(VIEWPORT_MARGIN, viewportWidth - BALL_SIZE - VIEWPORT_MARGIN);
+    if (pos.left - VIEWPORT_MARGIN <= threshold) {
+      return { left: VIEWPORT_MARGIN, top: pos.top };
+    }
+    if (rightEdge - pos.left <= threshold) {
+      return { left: rightEdge, top: pos.top };
+    }
+    return pos;
   }
 
   // src/common/ui/widgets/toast.ts
@@ -967,21 +1233,41 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     const ball = el("div", {
       class: "sztb-ball",
       text: "深",
-      attrs: { role: "button", tabindex: 0, "aria-label": "展开深大人工具箱", title: "深大人工具箱（点击展开）" }
+      attrs: { role: "button", tabindex: 0, "aria-label": "展开深大人工具箱", title: "深大人工具箱（点击展开 · Alt+Shift+S）" }
     });
-    const titleText = el("span", { class: "sztb-title" }, "深大人工具箱");
+    const brandDot = el("span", { class: "sztb-brand-dot", text: "深", attrs: { "aria-hidden": "true" } });
+    const headPulse = el("span", { class: "sztb-head-pulse", attrs: { hidden: true, "aria-hidden": "true" } });
+    const titleText = el("span", { class: "sztb-title" }, brandDot, el("span", { text: "深大人工具箱" }));
     if (options.siteName !== null) {
-      titleText.appendChild(el("span", { class: "sztb-site", text: ` · ${options.siteName}` }));
+      titleText.appendChild(el("span", { class: "sztb-site-pill", text: options.siteName }));
     }
+    titleText.appendChild(headPulse);
+    const themeBtn = el("button", {
+      class: "sztb-iconbtn",
+      attrs: { type: "button", title: "切换浅色 / 深色主题", "aria-label": "切换浅色或深色主题" }
+    });
+    const syncThemeBtn = () => {
+      const dark = resolvedIsDark();
+      themeBtn.textContent = dark ? "☀" : "☾";
+      themeBtn.title = dark ? "切换到浅色主题" : "切换到深色主题";
+    };
+    syncThemeBtn();
+    themeBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      toggleQuickTheme(host);
+      syncThemeBtn();
+    });
+    const offDisplay = subscribeDisplayPreferences(syncThemeBtn);
     const collapseBtn = el("button", {
       class: "sztb-iconbtn",
       text: "—",
-      attrs: { type: "button", title: "收起为悬浮球" }
+      attrs: { type: "button", title: "收起为悬浮球（Alt+Shift+S）", "aria-label": "收起为悬浮球" }
     });
     const head = el(
       "header",
       { class: "sztb-head" },
       titleText,
+      themeBtn,
       collapseBtn
     );
     const tabKey = activeTabKey(pageScopeOf(entries2));
@@ -1075,6 +1361,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       () => ballPos,
       (p) => {
         ballPos = p;
+      },
+      () => {
+        ballPos = snapBallToEdge(ballPos, window.innerWidth);
+        applyGeometry();
       }
     );
     makeDraggable(
@@ -1111,6 +1401,43 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         }
       );
     });
+    const syncActivity = () => {
+      const list2 = activeActivities();
+      const top = list2[0];
+      if (top === void 0) {
+        delete ball.dataset["activity"];
+        ball.title = "深大人工具箱（点击展开 · Alt+Shift+S）";
+        headPulse.hidden = true;
+        delete headPulse.dataset["kind"];
+        headPulse.title = "";
+      } else {
+        ball.dataset["activity"] = top.kind;
+        const summary = list2.map((item) => item.label).join(" · ");
+        ball.title = `深大人工具箱 · ${summary}（Alt+Shift+S）`;
+        headPulse.hidden = false;
+        headPulse.dataset["kind"] = top.kind;
+        headPulse.title = summary;
+      }
+      tabView.syncActivity();
+    };
+    const offActivity = subscribeActivity(syncActivity);
+    syncActivity();
+    const onShortcut = (ev) => {
+      if (!ev.altKey || !ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.code !== "KeyS") return;
+      ev.preventDefault();
+      setCollapsed(!collapsed);
+      if (collapsed) ball.focus();
+      else collapseBtn.focus();
+    };
+    window.addEventListener("keydown", onShortcut);
+    const resetLayout = () => {
+      remove(PANEL_POS_KEY);
+      remove(SIZE_KEY);
+      size = { ...DEFAULT_SIZE };
+      panelPos = defaultPanelPos();
+      ballPos = ballPosFromPanel(panelPos, size);
+      applyGeometry();
+    };
     window.addEventListener("resize", applyGeometry);
     let shakeTimer;
     function shakeWindow() {
@@ -1136,9 +1463,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       alertAuthExpired: () => showAuthAlert(shadow),
       activateTab: (tabId, anchorSelector) => tabView.activate(tabId, anchorSelector),
       shake: shakeWindow,
+      resetLayout,
       destroy: () => {
         activeDragCleanup?.();
         activeDragCleanup = null;
+        offActivity();
+        offDisplay();
+        window.removeEventListener("keydown", onShortcut);
         window.removeEventListener("resize", applyGeometry);
         if (shakeTimer !== void 0) window.clearTimeout(shakeTimer);
         closeModalAlerts(shadow);
@@ -1158,6 +1489,82 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       `悬浮窗已装载：${entries2.length} 个标签页，初始${collapsed ? "折叠（沿用上次）" : "展开"}，面板=(${Math.round(panelPos.left)},${Math.round(panelPos.top)})，球=(${Math.round(ballPos.left)},${Math.round(ballPos.top)})`
     );
     return api;
+  }
+
+  // src/common/utils/clipboard.ts
+  var ORDER = ["gm", "exec", "modern"];
+  function has(env, method) {
+    if (method === "gm") return env.hasGm;
+    if (method === "exec") return env.hasExec;
+    if (method === "modern") return env.hasClipboard;
+    return false;
+  }
+  function copyMethodOrder(env) {
+    return ORDER.filter((m) => has(env, m));
+  }
+  function detectCopyEnv() {
+    const g = globalThis;
+    return {
+      hasGm: typeof g["GM_setClipboard"] === "function",
+      // http 页面上这是 undefined。
+      hasClipboard: typeof navigator !== "undefined" && navigator.clipboard !== void 0,
+      hasExec: typeof document !== "undefined" && typeof document.execCommand === "function"
+    };
+  }
+  function execCopy(text2) {
+    const ta = document.createElement("textarea");
+    ta.value = text2;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    ta.style.left = "-1000px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    const sel = typeof document.getSelection === "function" ? document.getSelection() : null;
+    const saved = [];
+    if (sel !== null) {
+      for (let i = 0; i < sel.rangeCount; i++) saved.push(sel.getRangeAt(i).cloneRange());
+    }
+    let ok = false;
+    try {
+      ta.select();
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    ta.remove();
+    if (sel !== null) {
+      sel.removeAllRanges();
+      for (const r of saved) sel.addRange(r);
+    }
+    return ok;
+  }
+  async function copyText(text2) {
+    const methods = copyMethodOrder(detectCopyEnv());
+    if (methods.length === 0) {
+      return { ok: false, method: "none", detail: "当前环境没有任何可用的剪贴板写入方式" };
+    }
+    let last = "none";
+    let detail = "";
+    for (const method of methods) {
+      last = method;
+      try {
+        if (method === "gm") {
+          globalThis.GM_setClipboard(text2);
+          return { ok: true, method, detail: "" };
+        }
+        if (method === "exec") {
+          if (execCopy(text2)) return { ok: true, method, detail: "" };
+          detail = "document.execCommand(copy) 返回 false";
+          continue;
+        }
+        await navigator.clipboard.writeText(text2);
+        return { ok: true, method, detail: "" };
+      } catch (err) {
+        detail = `${method} 失败：${String(err)}`;
+      }
+    }
+    return { ok: false, method: last, detail };
   }
 
   // src/common/core/settings.ts
@@ -1181,6 +1588,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     }
     return out.sort(compareToggle);
   }
+  function allToggles() {
+    return [...toggleRegistry.values()];
+  }
   function compareToggle(a, b) {
     const ga = a.group ?? "";
     const gb = b.group ?? "";
@@ -1199,12 +1609,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   }
   function subscribeToggle(siteId, toggleId, listener) {
     const key = composite(siteId, toggleId);
-    const listeners7 = toggleListeners.get(key) ?? /* @__PURE__ */ new Set();
-    listeners7.add(listener);
-    toggleListeners.set(key, listeners7);
+    const listeners9 = toggleListeners.get(key) ?? /* @__PURE__ */ new Set();
+    listeners9.add(listener);
+    toggleListeners.set(key, listeners9);
     return () => {
-      listeners7.delete(listener);
-      if (listeners7.size === 0) toggleListeners.delete(key);
+      listeners9.delete(listener);
+      if (listeners9.size === 0) toggleListeners.delete(key);
     };
   }
   function needsConfirm(risk) {
@@ -1272,13 +1682,382 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     remove(`value:${siteId}:${id}`);
   }
 
+  // src/common/custom/courses.ts
+  var CUSTOM_COURSES_KEY = "custom:courses";
+  var LEGACY_SITE_CUSTOM_KEY = "bkxk:customCourses";
+  var CUSTOM_COLORS = [
+    "#e8f2fd",
+    "#fdf0e8",
+    "#e8fdf0",
+    "#f2e8fd",
+    "#fdfde8",
+    "#fde8f0"
+  ];
+  function colorAt(index) {
+    const n = CUSTOM_COLORS.length;
+    const i = Number.isFinite(index) ? Math.floor(index) : 0;
+    const picked = CUSTOM_COLORS[(i % n + n) % n];
+    return picked === void 0 ? "#e8f2fd" : picked;
+  }
+  function asRecord(v) {
+    if (v === null || typeof v !== "object" || Array.isArray(v)) return null;
+    return v;
+  }
+  function str(v) {
+    return typeof v === "string" ? v : "";
+  }
+  function slimCustomCourse(item) {
+    const o = asRecord(item);
+    if (o === null) return null;
+    const name = str(o["name"]).trim();
+    if (name === "") return null;
+    const id = str(o["id"]);
+    if (id === "") return null;
+    return {
+      id,
+      name,
+      teacher: str(o["teacher"]),
+      place: str(o["place"]),
+      color: str(o["color"]),
+      // 旧仓库语义：只有显式 false 才算关（`custom.js:106`）
+      enabled: o["enabled"] !== false
+    };
+  }
+  function parseCustomCourses(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (const item of raw) {
+      const rec = slimCustomCourse(item);
+      if (rec !== null) out.push(rec);
+    }
+    return out;
+  }
+  function readCustomCourses() {
+    return parseCustomCourses(read(CUSTOM_COURSES_KEY, []));
+  }
+  function enabledCourses(courses) {
+    return courses.filter((c) => c.enabled);
+  }
+  function makeCourseId(now, rand) {
+    const ms = Number.isFinite(now) ? Math.floor(now) : 0;
+    const r = Number.isFinite(rand) ? Math.floor(Math.abs(rand) * 1e3) % 1e3 : 0;
+    return `c${String(ms)}-${String(r).padStart(3, "0")}`;
+  }
+  function appendCourse(courses, draft, id) {
+    const created = {
+      id,
+      name: draft.name.trim(),
+      teacher: draft.teacher.trim(),
+      place: draft.place.trim(),
+      color: colorAt(courses.length),
+      enabled: true
+    };
+    return [...courses, created];
+  }
+  function updateCourse(courses, id, patch) {
+    return courses.map(
+      (c) => c.id === id ? {
+        ...c,
+        name: patch.name.trim(),
+        teacher: patch.teacher.trim(),
+        place: patch.place.trim()
+      } : c
+    );
+  }
+  function removeCourse(courses, id) {
+    return courses.filter((c) => c.id !== id);
+  }
+  function setCourseEnabled(courses, id, enabled) {
+    return courses.map((c) => c.id === id ? { ...c, enabled } : c);
+  }
+  function writeCustomCourses(courses) {
+    write(CUSTOM_COURSES_KEY, courses);
+  }
+
+  // src/common/core/backup.ts
+  var BACKUP_SCHEMA_VERSION = 1;
+  var FORBIDDEN_KEYS = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
+  var SECRET_KEY_PATTERN = /(?:api[-_]?key|secret|token|password|credential)/i;
+  var AI_PROFILES_KEY = "uooc:ai-profiles";
+  var AI_ACTIVE_PROFILE_KEY = "uooc:ai-active-profile";
+  var AI_RUNNER_SETTINGS_KEY = "uooc:ai:runner-settings";
+  var BKXK_TASKS_KEY = "bkxk:tasks";
+  var BKXK_MONITOR_KEY = "bkxk:monitor";
+  var DISPLAY_PREFIX = "ui:display:";
+  var NOTIFY_KEY2 = "ui:notify:enabled";
+  function isPlainObject(v) {
+    return v !== null && typeof v === "object" && !Array.isArray(v);
+  }
+  function isSafeKey(key) {
+    return key.length > 0 && key.length <= 160 && !FORBIDDEN_KEYS.has(key);
+  }
+  function isSecretSettingKey(key) {
+    return SECRET_KEY_PATTERN.test(key);
+  }
+  function irreversibleToggleKeySet() {
+    const out = /* @__PURE__ */ new Set();
+    for (const t of allToggles()) {
+      if (t.risk === "irreversible") out.add(`toggle:${t.siteId}:${t.id}`);
+    }
+    return out;
+  }
+  function stripUrlParams(raw) {
+    try {
+      const url = new URL(raw);
+      if (url.protocol === "https:" || url.protocol === "http:") {
+        return `${url.origin}${url.pathname}`;
+      }
+    } catch {
+    }
+    return "";
+  }
+  function sanitizeAiProfile(candidate) {
+    if (!isPlainObject(candidate)) return null;
+    const id = candidate["id"];
+    const name = candidate["name"];
+    const baseUrl = candidate["baseUrl"];
+    const model = candidate["model"];
+    const timeoutMs = candidate["timeoutMs"];
+    const concurrency = candidate["concurrency"];
+    if (typeof id !== "string" || !/^[\w-]{1,64}$/.test(id) || typeof name !== "string" || typeof baseUrl !== "string" || typeof model !== "string" || typeof timeoutMs !== "number" || !Number.isFinite(timeoutMs) || timeoutMs < 1e3 || typeof concurrency !== "number" || !Number.isInteger(concurrency) || concurrency < 1 || concurrency > 8) {
+      return null;
+    }
+    const clean = {
+      id,
+      name: name.slice(0, 60),
+      baseUrl: baseUrl === "" ? "" : stripUrlParams(baseUrl),
+      model: model.slice(0, 200),
+      timeoutMs,
+      concurrency,
+      responseFormat: candidate["responseFormat"] === "json" ? "json" : "text",
+      vision: candidate["vision"] === true
+    };
+    const ds = candidate["deepSeek"];
+    if (isPlainObject(ds)) {
+      const dsClean = {};
+      if (typeof ds["thinking"] === "string") dsClean["thinking"] = ds["thinking"];
+      if (typeof ds["search"] === "boolean") dsClean["search"] = ds["search"];
+      if (typeof ds["readUrl"] === "boolean") dsClean["readUrl"] = ds["readUrl"];
+      if (typeof ds["maxTokens"] === "number" && Number.isFinite(ds["maxTokens"])) dsClean["maxTokens"] = ds["maxTokens"];
+      if (typeof ds["inputLimit"] === "number" && Number.isFinite(ds["inputLimit"])) dsClean["inputLimit"] = ds["inputLimit"];
+      clean["deepSeek"] = dsClean;
+    }
+    return clean;
+  }
+  function sanitizeQueueStore(raw) {
+    if (!isPlainObject(raw) || !Array.isArray(raw["items"])) return null;
+    return { ...raw, items: raw["items"] };
+  }
+  function sanitizeRunnerSettings(raw) {
+    if (!isPlainObject(raw)) return null;
+    const budget = typeof raw["budget"] === "number" && Number.isSafeInteger(raw["budget"]) && raw["budget"] >= 0 && raw["budget"] <= 1e4 ? raw["budget"] : 0;
+    return {
+      budget,
+      explain: raw["explain"] === true,
+      reviewModel: typeof raw["reviewModel"] === "string" ? raw["reviewModel"].trim().slice(0, 200) : "",
+      cache: raw["cache"] === true
+    };
+  }
+  function exportBackupObject() {
+    const keys = listKeys();
+    const irreversible = irreversibleToggleKeySet();
+    const display = {};
+    const toggles = {};
+    const values = {};
+    for (const key of keys) {
+      if (!isSafeKey(key)) continue;
+      if (key.startsWith(DISPLAY_PREFIX)) {
+        const v = read(key, null);
+        if (typeof v === "string" || typeof v === "boolean") display[key] = v;
+      } else if (key === NOTIFY_KEY2) {
+        const v = read(key, null);
+        if (typeof v === "boolean") display[key] = v;
+      } else if (key.startsWith("toggle:")) {
+        if (irreversible.has(key)) continue;
+        const v = read(key, null);
+        if (typeof v === "boolean") toggles[key] = v;
+      } else if (key.startsWith("value:")) {
+        if (isSecretSettingKey(key)) continue;
+        const v = read(key, null);
+        if (typeof v === "string") values[key] = v;
+        else if (typeof v === "number" && Number.isFinite(v)) values[key] = String(v);
+      }
+    }
+    const rawProfiles = read(AI_PROFILES_KEY, null);
+    const aiProfiles2 = [];
+    if (Array.isArray(rawProfiles)) {
+      for (const item of rawProfiles) {
+        const clean = sanitizeAiProfile(item);
+        if (clean !== null) aiProfiles2.push(clean);
+      }
+    }
+    const active = read(AI_ACTIVE_PROFILE_KEY, null);
+    return {
+      version: BACKUP_SCHEMA_VERSION,
+      exportedAt: (/* @__PURE__ */ new Date()).toISOString(),
+      display,
+      toggles,
+      values,
+      customCourses: readCustomCourses(),
+      bkxkTasks: sanitizeQueueStore(read(BKXK_TASKS_KEY, null)),
+      bkxkMonitor: sanitizeQueueStore(read(BKXK_MONITOR_KEY, null)),
+      aiProfiles: aiProfiles2,
+      aiActiveProfile: typeof active === "string" && /^[\w-]{1,64}$/.test(active) ? active : null,
+      aiRunnerSettings: sanitizeRunnerSettings(read(AI_RUNNER_SETTINGS_KEY, null))
+    };
+  }
+  function exportBackupJson() {
+    return JSON.stringify(exportBackupObject(), null, 2);
+  }
+  function hasUnsafeKeys(value, depth = 0) {
+    if (depth > 8 || value === null || typeof value !== "object") return false;
+    if (Array.isArray(value)) return value.some((item) => hasUnsafeKeys(item, depth + 1));
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) return true;
+    for (const key of Object.keys(value)) {
+      if (FORBIDDEN_KEYS.has(key)) return true;
+      if (hasUnsafeKeys(value[key], depth + 1)) return true;
+    }
+    return false;
+  }
+  function parseBackupJson(raw) {
+    const trimmed = raw.trim();
+    if (trimmed === "") return { ok: false, error: "备份内容为空" };
+    let parsed;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      return { ok: false, error: "JSON 格式无效，请检查是否完整粘贴" };
+    }
+    if (!isPlainObject(parsed)) return { ok: false, error: "备份根节点必须是 JSON 对象" };
+    if (hasUnsafeKeys(parsed)) return { ok: false, error: "备份包含不安全的对象键，已拒绝导入" };
+    const version = parsed["version"];
+    if (typeof version !== "number" || !Number.isInteger(version) || version < 1 || version > BACKUP_SCHEMA_VERSION) {
+      return { ok: false, error: `不支持的备份版本：${String(version)}` };
+    }
+    const display = {};
+    if (isPlainObject(parsed["display"])) {
+      for (const [k, v] of Object.entries(parsed["display"])) {
+        if (!isSafeKey(k) || !k.startsWith(DISPLAY_PREFIX) && k !== NOTIFY_KEY2) continue;
+        if (typeof v === "string" || typeof v === "boolean") display[k] = v;
+      }
+    }
+    const toggles = {};
+    if (isPlainObject(parsed["toggles"])) {
+      for (const [k, v] of Object.entries(parsed["toggles"])) {
+        if (!isSafeKey(k) || !k.startsWith("toggle:") || typeof v !== "boolean") continue;
+        toggles[k] = v;
+      }
+    }
+    const values = {};
+    if (isPlainObject(parsed["values"])) {
+      for (const [k, v] of Object.entries(parsed["values"])) {
+        if (!isSafeKey(k) || !k.startsWith("value:") || isSecretSettingKey(k)) continue;
+        if (typeof v === "string") values[k] = v;
+      }
+    }
+    const customCourses = parseCustomCourses(parsed["customCourses"]);
+    const bkxkTasks = sanitizeQueueStore(parsed["bkxkTasks"]);
+    const bkxkMonitor = sanitizeQueueStore(parsed["bkxkMonitor"]);
+    const aiProfiles2 = [];
+    if (Array.isArray(parsed["aiProfiles"])) {
+      for (const item of parsed["aiProfiles"]) {
+        const clean = sanitizeAiProfile(item);
+        if (clean !== null) aiProfiles2.push(clean);
+      }
+    }
+    const rawActive = parsed["aiActiveProfile"];
+    const aiActiveProfile = typeof rawActive === "string" && /^[\w-]{1,64}$/.test(rawActive) ? rawActive : null;
+    const aiRunnerSettings = sanitizeRunnerSettings(parsed["aiRunnerSettings"]);
+    return {
+      ok: true,
+      data: {
+        version,
+        exportedAt: typeof parsed["exportedAt"] === "string" ? parsed["exportedAt"] : "",
+        display,
+        toggles,
+        values,
+        customCourses,
+        bkxkTasks,
+        bkxkMonitor,
+        aiProfiles: aiProfiles2,
+        aiActiveProfile,
+        aiRunnerSettings
+      }
+    };
+  }
+  function applyBackup(data) {
+    const irreversible = irreversibleToggleKeySet();
+    let displayCount = 0;
+    let toggleCount = 0;
+    let skippedIrreversible = 0;
+    let valueCount = 0;
+    for (const [k, v] of Object.entries(data.display)) {
+      write(k, v);
+      displayCount += 1;
+    }
+    for (const [k, v] of Object.entries(data.toggles)) {
+      if (irreversible.has(k)) {
+        skippedIrreversible += 1;
+        continue;
+      }
+      write(k, v);
+      toggleCount += 1;
+    }
+    for (const [k, v] of Object.entries(data.values)) {
+      if (isSecretSettingKey(k)) continue;
+      const match = /^value:([^:]+):(.+)$/.exec(k);
+      if (match) {
+        const siteId = match[1];
+        const id = match[2];
+        const registered = valuesOf(siteId).some((def) => def.id === id);
+        if (registered) setValue(siteId, id, v);
+        else write(k, v);
+      } else {
+        write(k, v);
+      }
+      valueCount += 1;
+    }
+    const customCourseCount = data.customCourses.length;
+    if (customCourseCount > 0) {
+      writeCustomCourses(data.customCourses);
+    }
+    const restoredTasks = data.bkxkTasks !== null;
+    if (data.bkxkTasks !== null) write(BKXK_TASKS_KEY, data.bkxkTasks);
+    const restoredMonitor = data.bkxkMonitor !== null;
+    if (data.bkxkMonitor !== null) write(BKXK_MONITOR_KEY, data.bkxkMonitor);
+    const aiProfileCount = data.aiProfiles.length;
+    if (aiProfileCount > 0) {
+      write(AI_PROFILES_KEY, data.aiProfiles);
+      if (data.aiActiveProfile !== null && data.aiProfiles.some((p) => p["id"] === data.aiActiveProfile)) {
+        write(AI_ACTIVE_PROFILE_KEY, data.aiActiveProfile);
+      }
+    }
+    const restoredRunnerSettings = data.aiRunnerSettings !== null;
+    if (data.aiRunnerSettings !== null) write(AI_RUNNER_SETTINGS_KEY, data.aiRunnerSettings);
+    return {
+      displayCount,
+      toggleCount,
+      skippedIrreversible,
+      valueCount,
+      customCourseCount,
+      aiProfileCount,
+      restoredTasks,
+      restoredMonitor,
+      restoredRunnerSettings
+    };
+  }
+
   // src/common/ui/widgets/checkbox.ts
   var RISK_TEXT = {
     trace: "留痕",
     irreversible: "不可逆"
   };
   function createToggleRow(options) {
-    const input2 = el("input", { attrs: { type: "checkbox", id: `sztb-${options.id}` } });
+    const input2 = el("input", {
+      class: "sztb-switch",
+      attrs: { type: "checkbox", role: "switch", id: `sztb-${options.id}` }
+    });
     input2.checked = options.checked;
     const label = el("label", {
       class: "sztb-row-label",
@@ -1334,7 +2113,7 @@ ${options.desc ?? ""}
         }
       })();
     });
-    return el("div", { class: "sztb-row" }, input2, main2);
+    return el("div", { class: "sztb-row sztb-row-switch" }, main2, input2);
   }
 
   // src/common/ui/widgets/stepper.ts
@@ -1539,21 +2318,188 @@ ${options.desc ?? ""}
   var log3 = scoped("ui/settings");
   var siteNameOf = (id) => id;
   var ownsSettingsTabOf = () => false;
+  var currentSiteIdOf = () => null;
+  var resetPanelLayoutHandler = null;
   function setSiteNameResolver(fn) {
     siteNameOf = fn;
   }
   function setOwnSettingsTabResolver(fn) {
     ownsSettingsTabOf = fn;
   }
+  function setCurrentSiteIdResolver(fn) {
+    currentSiteIdOf = fn;
+  }
+  function setPanelResetHandler(fn) {
+    resetPanelLayoutHandler = fn;
+  }
   var extraSections = /* @__PURE__ */ new Map();
   function registerGlobalSettingsSection(section) {
     extraSections.set(section.id, section);
   }
+  function downloadJsonFile(filename, content) {
+    const blob = new Blob([content], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1e3);
+  }
+  function renderBackupCard(ctx) {
+    const status = el("div", { class: "sztb-field-desc", attrs: { role: "status" } });
+    const pasteArea = el("textarea", {
+      class: "sztb-input",
+      attrs: {
+        rows: 4,
+        placeholder: "粘贴导出的备份 JSON 内容，或点击上方「选择文件导入」…",
+        "aria-label": "导入备份 JSON"
+      }
+    });
+    const fileInput = el("input", {
+      attrs: { type: "file", accept: ".json,application/json", hidden: true }
+    });
+    const runImport = (raw) => {
+      const parsed = parseBackupJson(raw);
+      if (!parsed.ok) {
+        status.dataset["kind"] = "error";
+        status.textContent = parsed.error;
+        return;
+      }
+      const d = parsed.data;
+      const summaryLines = [
+        `外观偏好：${Object.keys(d.display).length} 项`,
+        `安全/留痕开关：${Object.keys(d.toggles).length} 项（不可逆开关将强制跳过）`,
+        `参数设置：${Object.keys(d.values).length} 项`,
+        `自定义课程：${d.customCourses.length} 门`,
+        `AI 模型方案：${d.aiProfiles.length} 个（不覆盖本机已保存密钥）`,
+        `选课队列：${d.bkxkTasks ? "含" : "不含"} · 监控列表：${d.bkxkMonitor ? "含" : "不含"}`
+      ];
+      void ctx.host.confirm({
+        title: "确认恢复备份配置？",
+        body: `将写入以下数据：
+
+${summaryLines.join("\n")}
+
+恢复后部分页面可能需要重新打开标签页或刷新页面生效。`,
+        confirmText: "确认导入",
+        cancelText: "取消"
+      }).then((confirmed) => {
+        if (!confirmed) return;
+        try {
+          const res = applyBackup(d);
+          status.dataset["kind"] = "ok";
+          const skipNote = res.skippedIrreversible > 0 ? `；已跳过 ${res.skippedIrreversible} 个不可逆开关（请手动开启）` : "";
+          status.textContent = `已导入：外观 ${res.displayCount} 项、开关 ${res.toggleCount} 项、参数 ${res.valueCount} 项、自定义课程 ${res.customCourseCount} 门、模型方案 ${res.aiProfileCount} 个${skipNote}。`;
+          pasteArea.value = "";
+          ctx.host.toast("备份配置已恢复", "success");
+        } catch (err) {
+          status.dataset["kind"] = "error";
+          status.textContent = `导入失败：${err instanceof Error ? err.message : String(err)}`;
+        }
+      });
+    };
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      void file.text().then((text2) => {
+        pasteArea.value = text2;
+        runImport(text2);
+      }).catch(() => {
+        status.dataset["kind"] = "error";
+        status.textContent = "读取备份文件失败";
+      }).finally(() => {
+        fileInput.value = "";
+      });
+    });
+    const exportFileBtn = el("button", {
+      class: "sztb-btn",
+      text: "下载备份 JSON",
+      attrs: { type: "button", "data-variant": "soft" },
+      on: {
+        click: () => {
+          try {
+            const json = exportBackupJson();
+            const day = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+            downloadJsonFile(`szuer-toolbox-backup-${day}.json`, json);
+            status.dataset["kind"] = "ok";
+            status.textContent = "已下载脱敏备份（不含密钥、配对令牌与课程参考资料）。";
+          } catch (err) {
+            status.dataset["kind"] = "error";
+            status.textContent = `导出失败：${err instanceof Error ? err.message : String(err)}`;
+          }
+        }
+      }
+    });
+    const copyBtn = el("button", {
+      class: "sztb-btn",
+      text: "复制备份 JSON",
+      attrs: { type: "button" },
+      on: {
+        click: () => {
+          void copyText(exportBackupJson()).then((res) => {
+            status.dataset["kind"] = res.ok ? "ok" : "error";
+            status.textContent = res.ok ? "已复制脱敏备份到剪贴板（不含密钥与课程资料）。" : `复制失败：${res.detail}`;
+          });
+        }
+      }
+    });
+    const pickFileBtn = el("button", {
+      class: "sztb-btn",
+      text: "选择文件导入",
+      attrs: { type: "button" },
+      on: { click: () => fileInput.click() }
+    });
+    const importBtn = el("button", {
+      class: "sztb-btn",
+      text: "从文本框恢复",
+      attrs: { type: "button", "data-variant": "primary" },
+      on: { click: () => runImport(pasteArea.value) }
+    });
+    const resetLayoutBtn = el("button", {
+      class: "sztb-btn",
+      text: "重置面板位置与大小",
+      attrs: { type: "button" },
+      on: {
+        click: () => {
+          if (resetPanelLayoutHandler === null) {
+            ctx.host.toast("当前环境无法重置布局", "warn");
+            return;
+          }
+          resetPanelLayoutHandler();
+          ctx.host.toast("已恢复默认面板位置与大小", "success");
+        }
+      }
+    });
+    return el(
+      "details",
+      { class: "sztb-card-details" },
+      el("summary", {}, el("span", { text: "数据备份与布局" }), el("span", { class: "sztb-summary-meta", text: "脱敏导出 / 恢复" })),
+      el(
+        "div",
+        { class: "sztb-card-details-body" },
+        el("div", {
+          class: "sztb-field-desc",
+          text: "导出包含外观偏好、参数、自定义课程、选课/监控队列与 AI 方案结构；自动排除密钥、配对令牌、课程资料和不可逆开关。"
+        }),
+        el("div", { class: "sztb-toolbar" }, exportFileBtn, copyBtn, pickFileBtn, resetLayoutBtn),
+        fileInput,
+        pasteArea,
+        el("div", { class: "sztb-toolbar" }, importBtn),
+        status
+      )
+    );
+  }
   function renderTab(root, ctx) {
     clear2(root);
     root.appendChild(renderDisplayPreferences(root));
+    const currentSite = currentSiteIdOf();
     const disposers = [];
     for (const section of extraSections.values()) {
+      if (section.siteId !== void 0 && currentSite !== null && currentSite !== section.siteId) {
+        continue;
+      }
       try {
         const dispose = section.mount(root, ctx);
         if (typeof dispose === "function") disposers.push(dispose);
@@ -1562,14 +2508,18 @@ ${options.desc ?? ""}
       }
     }
     const sites = registeredSiteIds().filter((id) => siteHasSettings(id));
-    if (sites.length === 0) {
-      root.appendChild(emptyHint("当前没有已注册的功能开关"));
-    } else {
-      for (const siteId of sites) {
-        if (ownsSettingsTabOf(siteId)) continue;
-        root.appendChild(renderSiteSettings(siteId, siteNameOf(siteId), ctx));
-      }
+    let renderedSiteSettings = false;
+    for (const siteId of sites) {
+      if (ownsSettingsTabOf(siteId)) continue;
+      const card = el("section", { class: "sztb-card" });
+      card.appendChild(renderSiteSettings(siteId, siteNameOf(siteId), ctx));
+      root.appendChild(card);
+      renderedSiteSettings = true;
     }
+    if (sites.length === 0 && !renderedSiteSettings && extraSections.size === 0) {
+      root.appendChild(emptyHint("当前没有已注册的功能开关"));
+    }
+    root.appendChild(renderBackupCard(ctx));
     return () => {
       for (const dispose of disposers) {
         try {
@@ -1587,247 +2537,6 @@ ${options.desc ?? ""}
     mount(root, ctx) {
       return renderTab(root, ctx);
     }
-  };
-
-  // src/common/utils/clipboard.ts
-  var ORDER = ["gm", "exec", "modern"];
-  function has(env, method) {
-    if (method === "gm") return env.hasGm;
-    if (method === "exec") return env.hasExec;
-    if (method === "modern") return env.hasClipboard;
-    return false;
-  }
-  function copyMethodOrder(env) {
-    return ORDER.filter((m) => has(env, m));
-  }
-  function detectCopyEnv() {
-    const g = globalThis;
-    return {
-      hasGm: typeof g["GM_setClipboard"] === "function",
-      // http 页面上这是 undefined。
-      hasClipboard: typeof navigator !== "undefined" && navigator.clipboard !== void 0,
-      hasExec: typeof document !== "undefined" && typeof document.execCommand === "function"
-    };
-  }
-  function execCopy(text2) {
-    const ta = document.createElement("textarea");
-    ta.value = text2;
-    ta.setAttribute("readonly", "");
-    ta.style.position = "fixed";
-    ta.style.top = "-1000px";
-    ta.style.left = "-1000px";
-    ta.style.opacity = "0";
-    document.body.appendChild(ta);
-    const sel = typeof document.getSelection === "function" ? document.getSelection() : null;
-    const saved = [];
-    if (sel !== null) {
-      for (let i = 0; i < sel.rangeCount; i++) saved.push(sel.getRangeAt(i).cloneRange());
-    }
-    let ok = false;
-    try {
-      ta.select();
-      ok = document.execCommand("copy");
-    } catch {
-      ok = false;
-    }
-    ta.remove();
-    if (sel !== null) {
-      sel.removeAllRanges();
-      for (const r of saved) sel.addRange(r);
-    }
-    return ok;
-  }
-  async function copyText(text2) {
-    const methods = copyMethodOrder(detectCopyEnv());
-    if (methods.length === 0) {
-      return { ok: false, method: "none", detail: "当前环境没有任何可用的剪贴板写入方式" };
-    }
-    let last = "none";
-    let detail = "";
-    for (const method of methods) {
-      last = method;
-      try {
-        if (method === "gm") {
-          globalThis.GM_setClipboard(text2);
-          return { ok: true, method, detail: "" };
-        }
-        if (method === "exec") {
-          if (execCopy(text2)) return { ok: true, method, detail: "" };
-          detail = "document.execCommand(copy) 返回 false";
-          continue;
-        }
-        await navigator.clipboard.writeText(text2);
-        return { ok: true, method, detail: "" };
-      } catch (err) {
-        detail = `${method} 失败：${String(err)}`;
-      }
-    }
-    return { ok: false, method: last, detail };
-  }
-
-  // src/common/ui/tabs/log.ts
-  var LEVELS = ["debug", "info", "warn", "error"];
-  async function copyAll({ host }) {
-    const text2 = dump();
-    if (!text2) {
-      host.toast("当前没有可复制的日志", "info");
-      return;
-    }
-    const result = await copyText(text2);
-    if (result.ok) host.toast("已复制当前等级下的日志", "success");
-    else host.toast(`复制日志失败：${result.detail}`, "error");
-  }
-  var tabCss = `
-/*
- * 日志页必须自己就是「有确定高度的容器」，否则粘底一定失效。
- * 根因：.sztb-body 是 padding:10px 的滚动盒（style.css:188），而 .sztb-pane 默认
- * 由内容撑高（style.css:194 只写了 display/flex-direction/gap）⇒ .sztb-log-wrap 的
- * height:100% 遇到「父高度 auto」会退化成 auto，.sztb-log 永远不产生溢出、
- * scrollTop 恒为 0，真正在滚的其实是外层 .sztb-body。
- * 于是「新日志到底」这段逻辑盯的是一个根本没在滚的元素，表现为日志一直停在顶上。
- * 把 pane 钉成 body 的内容高度，滚动权就交回日志区自己（顺带把工具栏固定住）。
- */
-.sztb-pane[data-tab="common:log"] { height: 100%; min-height: 0; overflow: hidden; }
-.sztb-log-wrap { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; }
-.sztb-log { overflow: auto; flex: 1 1 auto; }
-.sztb-log-empty { padding: 20px 8px; text-align: center; color: var(--sztb-text-dim); font-size: 12.5px; }
-`;
-  function renderTab2(root, ctx) {
-    const levelSelect = el("select", { class: "sztb-input", style: { width: "auto" } });
-    for (const level of LEVELS) {
-      const opt = el("option", { text: level, attrs: { value: level } });
-      if (level === getLevel()) opt.selected = true;
-      levelSelect.appendChild(opt);
-    }
-    levelSelect.addEventListener("change", () => {
-      setLevel(levelSelect.value);
-      repaint();
-    });
-    const clearBtn = el("button", {
-      class: "sztb-btn",
-      text: "清空",
-      attrs: { type: "button" },
-      on: {
-        click: () => {
-          clear();
-          repaint();
-        }
-      }
-    });
-    const copyBtn = el("button", {
-      class: "sztb-btn",
-      text: "复制全文",
-      attrs: { type: "button" },
-      on: {
-        click: () => {
-          void copyAll(ctx);
-        }
-      }
-    });
-    const pre = el("div", { class: "sztb-log" });
-    const emptyHint2 = el("div", { class: "sztb-log-empty" });
-    const wrap = el(
-      "div",
-      { class: "sztb-log-wrap" },
-      el("div", { class: "sztb-toolbar" }, levelSelect, clearBtn, copyBtn),
-      pre,
-      emptyHint2
-    );
-    root.appendChild(wrap);
-    const AT_BOTTOM_SLACK = 8;
-    let autoScroll = true;
-    let lastTop = 0;
-    let visible = false;
-    const atBottom = () => pre.scrollTop + pre.clientHeight >= pre.scrollHeight - AT_BOTTOM_SLACK;
-    pre.addEventListener("scroll", () => {
-      if (pre.clientHeight === 0) return;
-      lastTop = pre.scrollTop;
-      autoScroll = atBottom();
-    });
-    function scrollToBottom() {
-      pre.scrollTop = pre.scrollHeight;
-    }
-    function restoreScroll() {
-      if (autoScroll) scrollToBottom();
-      else pre.scrollTop = Math.min(lastTop, pre.scrollHeight);
-    }
-    function line(entry) {
-      return el("div", {
-        class: "sztb-log-line",
-        text: formatEntry(entry),
-        data: { level: entry.level, seq: String(entry.seq) }
-      });
-    }
-    function syncEmptyHint() {
-      const count = pre.childElementCount;
-      pre.style.display = count === 0 ? "none" : "";
-      emptyHint2.style.display = count === 0 ? "" : "none";
-      if (count > 0) return;
-      const buffered = rawCount();
-      emptyHint2.textContent = buffered === 0 ? "暂无日志。" : `当前没有等级 ≥ ${getLevel()} 的日志（缓冲里另有 ${buffered} 条被过滤掉了）。`;
-    }
-    let cursor = 0;
-    function syncRows() {
-      const batch = readSince(cursor);
-      cursor = batch.cursor;
-      let changed = false;
-      while (pre.firstElementChild && Number(pre.firstElementChild.getAttribute("data-seq")) < batch.firstSeq) {
-        changed = true;
-        pre.firstElementChild.remove();
-      }
-      if (batch.rows.length) {
-        const fragment = document.createDocumentFragment();
-        for (const entry of batch.rows) fragment.appendChild(line(entry));
-        pre.appendChild(fragment);
-        changed = true;
-      }
-      if (changed || !pre.childElementCount) syncEmptyHint();
-      return changed;
-    }
-    let frame = null;
-    function cancelPending() {
-      if (frame !== null) cancelAnimationFrame(frame);
-      frame = null;
-    }
-    function repaint() {
-      cancelPending();
-      const stick = autoScroll || atBottom();
-      cursor = 0;
-      clear2(pre);
-      syncRows();
-      autoScroll = stick || !pre.childElementCount;
-      restoreScroll();
-    }
-    const sizeObserver = new ResizeObserver(() => {
-      const nowVisible = wrap.clientHeight > 0;
-      if (nowVisible === visible) return;
-      visible = nowVisible;
-      cancelPending();
-      if (visible) {
-        syncRows();
-        restoreScroll();
-      }
-    });
-    sizeObserver.observe(wrap);
-    const off = subscribe(() => {
-      if (!visible || frame !== null) return;
-      frame = requestAnimationFrame(() => {
-        frame = null;
-        if (syncRows() && autoScroll) scrollToBottom();
-      });
-    });
-    return () => {
-      cancelPending();
-      sizeObserver.disconnect();
-      off();
-    };
-  }
-  var logTab = {
-    id: "common:log",
-    title: "日志",
-    order: 90,
-    css: tabCss,
-    mount: renderTab2
   };
 
   // src/common/core/limits.ts
@@ -2123,168 +2832,484 @@ ${options.desc ?? ""}
     return sp.toString();
   }
 
-  // src/common/ui/tabs/status.ts
-  var provider = null;
-  function setStatusProvider(fn) {
-    provider = fn;
+  // src/common/core/diagnostics.ts
+  var siteProviders = /* @__PURE__ */ new Map();
+  var statusProvider = null;
+  function registerSiteDiagnostic(siteId, provider) {
+    siteProviders.set(siteId, provider);
   }
-  function row(label, value) {
-    return el(
-      "div",
-      { class: "sztb-row" },
-      el(
-        "div",
-        { class: "sztb-row-main" },
-        el("span", { class: "sztb-row-label", text: label }),
-        typeof value === "string" ? el("span", { class: "sztb-row-desc", text: value }) : value
-      )
-    );
+  function getSiteDiagnostic(siteId) {
+    return siteProviders.get(siteId);
   }
-  function renderTab3(root) {
-    const info = provider?.();
-    if (info === void 0) {
-      root.appendChild(el("div", { class: "sztb-empty", text: "状态信息尚未注入" }));
-      return;
-    }
-    const href = el("span", { class: "sztb-row-desc" });
-    const interval = el("span", { class: "sztb-row-desc" });
-    const depth = el("span", { class: "sztb-row-desc" });
-    const level = el("span", { class: "sztb-row-desc" });
-    function update(element, value) {
-      if (element.textContent !== value) element.textContent = value;
-    }
-    function repaint() {
-      update(href, location.href);
-      update(interval, `${getIntervalMs()}ms（建议不低于 ${RECOMMENDED_MIN_INTERVAL_MS}ms）`);
-      update(depth, String(queueDepth()));
-      update(level, getLevel());
-    }
-    root.append(
-      el("div", { class: "sztb-group-title", text: "本页" }),
-      row("URL", href),
-      row("站点分派", info.resolution),
-      row("命中适配器", info.adapterId ?? "（无，仅公共标签页）"),
-      row("是否注入", info.inject ? "是" : "否"),
-      row("自动展开", info.autoExpand ? "是" : "否"),
-      row("标签页数量", String(info.tabCount)),
-      el("div", { class: "sztb-group-title", text: "已注册站点" }),
-      row("适配器", info.registeredAdapters.join("、") || "（无）"),
-      el("div", { class: "sztb-group-title", text: "运行环境" }),
-      row("脚本版本", info.version),
-      row("构建时间", info.buildTime ?? "（开发模式，未注入）"),
-      row("存储后端", backendName()),
-      row("GM 存储可用", hasGmStorage() ? "是" : "否（已降级）"),
-      row("请求间隔", interval),
-      row("队列排队中", depth),
-      row("日志等级", level),
-      el("button", { class: "sztb-btn", text: "刷新", attrs: { type: "button" }, on: { click: repaint } })
-    );
-    repaint();
-    const timer3 = window.setInterval(() => {
-      if (!document.hidden && root.dataset["active"] === "true") repaint();
-    }, 2e3);
-    return () => window.clearInterval(timer3);
+  function setStatusSnapshotProvider(fn) {
+    statusProvider = fn;
   }
-  var statusTab = {
-    id: "common:status",
-    title: "状态",
-    order: 95,
-    mount(root) {
-      return renderTab3(root);
-    }
-  };
-
-  // src/common/ui/tabs/login.ts
-  var providers = /* @__PURE__ */ new Map();
-  var currentSite = () => null;
-  function setCurrentSiteResolver(fn) {
-    currentSite = fn;
+  function getStatusSnapshot() {
+    return statusProvider === null ? null : statusProvider();
   }
-  function maskValue(value) {
+  function maskSecretValue(value) {
     const chars = [...value];
     if (chars.length <= 2) return "•".repeat(chars.length);
     if (chars.length <= 6) return `${chars[0]}${"•".repeat(chars.length - 2)}${chars[chars.length - 1]}`;
     return `${chars.slice(0, 2).join("")}${"•".repeat(4)}${chars.slice(-2).join("")}`;
   }
-  function row2(label, value) {
+
+  // src/common/ui/tabs/diagnostics.ts
+  function kvCell(label, value, tone) {
     return el(
       "div",
-      { class: "sztb-row" },
-      el(
-        "div",
-        { class: "sztb-row-main" },
-        el("span", { class: "sztb-row-label", text: label }),
-        el("span", { class: "sztb-row-desc", text: value })
-      )
+      { class: "sztb-kv-cell" },
+      el("div", { class: "sztb-kv-label", text: label }),
+      el("div", {
+        class: "sztb-kv-val",
+        text: value,
+        ...tone && tone !== "neutral" ? { data: { tone } } : {}
+      })
     );
   }
-  function renderState(root, state2) {
-    const badge = state2.loggedIn === true ? "已登录" : state2.loggedIn === false ? "未登录" : "未知（尚不支持该站点）";
-    root.appendChild(el("div", { class: "sztb-group-title", text: `状态：${badge}` }));
-    if (state2.source !== void 0) root.appendChild(row2("探测手段", state2.source));
-    for (const f of state2.fields ?? []) {
-      root.appendChild(row2(f.label, f.secret === true ? maskValue(f.value) : f.value));
+  function buildDiagnosticReport(lastDiag) {
+    const snap = getStatusSnapshot();
+    const lines = [
+      "=== 深大人工具箱 诊断报告 ===",
+      `时间：${(/* @__PURE__ */ new Date()).toISOString()}`,
+      `URL：${location.origin}${location.pathname}`
+    ];
+    if (snap) {
+      const ver = snap.buildNo === null ? `v${snap.version}` : `v${snap.version}#${snap.buildNo}`;
+      lines.push(
+        `版本：${ver}（构建于 ${snap.buildTime ?? "开发模式"}）`,
+        `分派：${snap.resolution} / 适配器：${snap.adapterId ?? "无"} / 标签数：${snap.tabCount}`,
+        `已注册站点：${snap.registeredAdapters.join("、") || "无"}`
+      );
     }
-    if (state2.error !== void 0) root.appendChild(row2("失败原因", state2.error));
+    lines.push(
+      `存储后端：${backendName()}（GM 可用：${hasGmStorage() ? "是" : "否"}）`,
+      `HTTP 间隔：${getIntervalMs()}ms / 排队：${queueDepth()} / 日志等级：${getLevel()}`
+    );
+    if (lastDiag) {
+      const statusText2 = lastDiag.badge ?? (lastDiag.loggedIn === true ? "已就绪" : lastDiag.loggedIn === false ? "未登录" : "未知");
+      lines.push("", `--- 站点状态：${statusText2} ---`);
+      if (lastDiag.source) lines.push(`探测方式：${lastDiag.source}`);
+      for (const f of lastDiag.fields ?? []) {
+        lines.push(`${f.label}：${f.secret ? maskSecretValue(f.value) : f.value}`);
+      }
+      if (lastDiag.error) lines.push(`错误：${lastDiag.error}`);
+    }
+    const logLines = dump().split("\n").filter(Boolean);
+    const tail = logLines.slice(-30);
+    if (tail.length > 0) {
+      lines.push("", `--- 最近 ${tail.length} 条日志 ---`, ...tail);
+    }
+    return lines.join("\n");
   }
-  function renderTab4(root) {
-    let seq3 = 0;
+  function mountDiagnosticsView(host) {
     let disposed = false;
-    async function repaint() {
-      const mine = ++seq3;
-      clear2(root);
-      const siteId = currentSite();
-      if (siteId === null) {
-        root.appendChild(
-          el("div", {
-            class: "sztb-empty",
-            text: "当前页面未命中任何站点适配器，没有登录态可探测。"
-          })
-        );
+    let seq3 = 0;
+    let lastDiag = null;
+    const loginCard = el("section", { class: "sztb-card" });
+    const envGrid = el("div", { class: "sztb-kv-grid" });
+    const envCard = el(
+      "section",
+      { class: "sztb-card" },
+      el("div", { class: "sztb-card-head" }, el("span", { class: "sztb-card-title", text: "运行环境" })),
+      envGrid
+    );
+    const reportBtn = el("button", {
+      class: "sztb-btn",
+      text: "复制诊断报告",
+      attrs: { type: "button", "data-variant": "soft" },
+      on: {
+        click: () => {
+          void copyText(buildDiagnosticReport(lastDiag)).then((res) => {
+            host.toast(res.ok ? "已复制脱敏诊断报告（含最近 30 条日志）" : `复制失败：${res.detail}`, res.ok ? "success" : "error");
+          });
+        }
+      }
+    });
+    const refreshBtn = el("button", {
+      class: "sztb-btn",
+      text: "刷新探测",
+      attrs: { type: "button" },
+      on: { click: () => refresh() }
+    });
+    const node = el(
+      "div",
+      { class: "sztb-diag-wrap" },
+      el("div", { class: "sztb-toolbar" }, refreshBtn, reportBtn),
+      loginCard,
+      envCard
+    );
+    function renderEnv() {
+      const snap = getStatusSnapshot();
+      const gmOk = hasGmStorage();
+      const interval = getIntervalMs();
+      const ver = snap ? snap.buildNo === null ? `v${snap.version}` : `v${snap.version}#${snap.buildNo}` : "未知";
+      clear2(envGrid);
+      envGrid.append(
+        kvCell("脚本版本", ver),
+        kvCell("构建时间", snap?.buildTime ? snap.buildTime.replace("T", " ").slice(0, 19) : "开发模式"),
+        kvCell("当前站点", snap?.adapterName ?? snap?.adapterId ?? "仅公共功能"),
+        kvCell("分派模式", snap ? `${snap.resolution} · ${snap.tabCount} 页` : "未知"),
+        kvCell("存储后端", `${backendName()}${gmOk ? "" : "（降级）"}`, gmOk ? "ok" : "warn"),
+        kvCell("请求间隔", `${interval}ms${interval < RECOMMENDED_MIN_INTERVAL_MS ? "（偏低）" : ""}`, interval < RECOMMENDED_MIN_INTERVAL_MS ? "warn" : "ok"),
+        kvCell("队列排队", String(queueDepth()), queueDepth() > 0 ? "warn" : "neutral"),
+        kvCell("日志等级", getLevel())
+      );
+    }
+    function renderLogin(state2, siteName, loading = false) {
+      clear2(loginCard);
+      const tone = state2 === null ? "accent" : state2.loggedIn === true ? "ok" : state2.loggedIn === false ? "error" : "warn";
+      const badgeText = loading ? "探测中…" : state2 === null ? "未接入" : state2.badge ?? (state2.loggedIn === true ? "已登录" : state2.loggedIn === false ? "未登录" : "未知");
+      loginCard.appendChild(
+        el(
+          "div",
+          { class: "sztb-card-head" },
+          el("span", { class: "sztb-card-title", text: siteName ? `站点状态 · ${siteName}` : "站点状态" }),
+          el("span", { class: "sztb-pill", text: badgeText, data: { tone } })
+        )
+      );
+      if (loading) {
+        loginCard.appendChild(el("div", { class: "sztb-field-desc", text: "正在检查当前站点状态…" }));
         return;
       }
-      const provider2 = providers.get(siteId);
-      if (provider2 === void 0) {
-        root.appendChild(
-          el("div", {
-            class: "sztb-empty",
-            text: `站点「${siteId}」尚未提供登录态探测器。
-登录态形态依赖站点接口（UOOC 需抓包确认，见需求文档 Q-M），将在该站点适配器落地时接入。`
-          })
-        );
+      if (state2 === null) {
+        loginCard.appendChild(el("div", { class: "sztb-field-desc", text: "当前页面未命中支持诊断的站点适配器。" }));
         return;
       }
-      root.appendChild(el("div", { class: "sztb-empty", text: "探测中…" }));
-      try {
-        const state2 = await provider2();
-        if (disposed || mine !== seq3) return;
-        clear2(root);
-        renderState(root, state2);
-      } catch (err) {
-        if (disposed || mine !== seq3) return;
-        clear2(root);
-        renderState(root, { loggedIn: "unknown", error: String(err) });
+      if (state2.source) {
+        loginCard.appendChild(el("div", { class: "sztb-field-desc", text: `探测方式：${state2.source}` }));
+      }
+      if (state2.fields && state2.fields.length > 0) {
+        const grid = el("div", { class: "sztb-kv-grid" });
+        for (const f of state2.fields) {
+          grid.appendChild(kvCell(f.label, f.secret ? maskSecretValue(f.value) : f.value, f.tone));
+        }
+        loginCard.appendChild(grid);
+      }
+      if (state2.error) {
+        loginCard.appendChild(el("div", { class: "sztb-field-desc", text: state2.error, data: { kind: "error" } }));
       }
     }
-    void repaint();
-    const refresh = el("button", {
-      class: "sztb-btn",
-      text: "重新探测",
-      attrs: { type: "button" },
-      on: { click: () => void repaint() }
-    });
-    root.appendChild(refresh);
-    return () => {
-      disposed = true;
+    function refresh() {
+      const mine = ++seq3;
+      renderEnv();
+      const snap = getStatusSnapshot();
+      const adapterId = snap?.adapterId ?? null;
+      const provider = adapterId === null ? void 0 : getSiteDiagnostic(adapterId);
+      if (provider === void 0) {
+        lastDiag = null;
+        renderLogin(null, snap?.adapterName ?? adapterId);
+        return;
+      }
+      renderLogin(null, snap?.adapterName ?? adapterId, true);
+      void Promise.resolve().then(provider).then((state2) => {
+        if (disposed || mine !== seq3) return;
+        lastDiag = state2;
+        renderLogin(state2, snap?.adapterName ?? adapterId);
+      }).catch((err) => {
+        if (disposed || mine !== seq3) return;
+        lastDiag = { loggedIn: "unknown", error: err instanceof Error ? err.message : String(err) };
+        renderLogin(lastDiag, snap?.adapterName ?? adapterId);
+      });
+    }
+    return {
+      node,
+      refresh,
+      dispose: () => {
+        disposed = true;
+      }
     };
   }
-  var loginTab = {
-    id: "common:login",
-    title: "登录态",
-    order: 92,
-    mount(root) {
-      return renderTab4(root);
+
+  // src/common/ui/tabs/log.ts
+  var LEVELS = ["debug", "info", "warn", "error"];
+  async function copyAll({ host }) {
+    const text2 = dump();
+    if (!text2) {
+      host.toast("当前没有可复制的日志", "info");
+      return;
     }
+    const result = await copyText(text2);
+    if (result.ok) host.toast("已复制当前等级下的日志", "success");
+    else host.toast(`复制日志失败：${result.detail}`, "error");
+  }
+  function downloadLog(text2) {
+    const blob = new Blob([text2], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `szuer-toolbox-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 19).replace(/[:T]/g, "-")}.log`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1e3);
+  }
+  var tabCss = `
+.sztb-pane[data-tab="common:log"] { height: 100%; min-height: 0; overflow: hidden; }
+.sztb-log-shell { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; }
+.sztb-log-wrap { position: relative; display: flex; flex-direction: column; gap: 7px; flex: 1 1 auto; min-height: 0; }
+.sztb-log-wrap[hidden] { display: none; }
+.sztb-log-controls { display: flex; gap: 5px; align-items: center; flex: 0 0 auto; }
+.sztb-log-controls > .sztb-select { width: auto; flex: 0 0 auto; padding: 4px 6px; font-size: 11.5px; }
+.sztb-log-controls > .sztb-input { flex: 1 1 auto; min-width: 0; padding: 4px 7px; font-size: 11.5px; }
+.sztb-log-box {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--sztb-border);
+  border-radius: 8px;
+  background: var(--sztb-surface);
+  overflow: hidden;
+}
+.sztb-log { overflow: auto; flex: 1 1 auto; padding: 6px; }
+.sztb-log-empty { padding: 20px 8px; text-align: center; color: var(--sztb-text-dim); font-size: 12px; }
+.sztb-log-jump {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 2;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+.sztb-log-jump[hidden] { display: none; }
+.sztb-diag-wrap { display: flex; flex-direction: column; gap: 9px; overflow: auto; flex: 1 1 auto; min-height: 0; padding-right: 2px; }
+.sztb-diag-wrap[hidden] { display: none; }
+`;
+  function renderTab2(root, ctx) {
+    const warnBadge = el("span", { class: "sztb-badge-count", attrs: { hidden: true } });
+    const logSegBtn = el(
+      "button",
+      { class: "sztb-seg-tab", attrs: { type: "button", role: "tab", "aria-selected": "true" } },
+      el("span", { text: "运行日志" }),
+      warnBadge
+    );
+    const diagSegBtn = el(
+      "button",
+      { class: "sztb-seg-tab", attrs: { type: "button", role: "tab", "aria-selected": "false" } },
+      el("span", { text: "诊断与状态" })
+    );
+    const segBar = el("div", { class: "sztb-seg-tabs", attrs: { role: "tablist", "aria-label": "日志与诊断" } }, logSegBtn, diagSegBtn);
+    const levelSelect = el("select", { class: "sztb-select", attrs: { "aria-label": "日志等级" } });
+    for (const level of LEVELS) {
+      const opt = el("option", { text: level, attrs: { value: level } });
+      if (level === getLevel()) opt.selected = true;
+      levelSelect.appendChild(opt);
+    }
+    levelSelect.addEventListener("change", () => {
+      setLevel(levelSelect.value);
+      repaint();
+    });
+    const searchInput = el("input", {
+      class: "sztb-input",
+      attrs: { type: "search", placeholder: "筛选关键词…", "aria-label": "筛选日志关键词" }
+    });
+    const clearBtn = el("button", {
+      class: "sztb-btn",
+      text: "清空",
+      attrs: { type: "button", "data-size": "sm" },
+      on: {
+        click: () => {
+          clear();
+          repaint();
+        }
+      }
+    });
+    const copyBtn = el("button", {
+      class: "sztb-btn",
+      text: "复制",
+      attrs: { type: "button", "data-size": "sm" },
+      on: { click: () => void copyAll(ctx) }
+    });
+    const exportBtn = el("button", {
+      class: "sztb-btn",
+      text: "导出 .log",
+      attrs: { type: "button", "data-size": "sm" },
+      on: {
+        click: () => {
+          const text2 = dump();
+          if (!text2) {
+            ctx.host.toast("当前没有可导出的日志", "info");
+            return;
+          }
+          downloadLog(text2);
+          ctx.host.toast("已导出日志文件", "success");
+        }
+      }
+    });
+    const pre = el("div", { class: "sztb-log" });
+    const emptyHint2 = el("div", { class: "sztb-log-empty" });
+    const jumpBottomBtn = el("button", {
+      class: "sztb-btn sztb-log-jump",
+      text: "↓ 回到底部",
+      attrs: { type: "button", "data-variant": "primary", "data-size": "sm", hidden: true }
+    });
+    const logBox = el("div", { class: "sztb-log-box" }, pre, emptyHint2, jumpBottomBtn);
+    const logWrap = el(
+      "div",
+      { class: "sztb-log-wrap" },
+      el("div", { class: "sztb-log-controls" }, levelSelect, searchInput),
+      el("div", { class: "sztb-toolbar" }, copyBtn, exportBtn, clearBtn),
+      logBox
+    );
+    const diag = mountDiagnosticsView(ctx.host);
+    diag.node.hidden = true;
+    let activeMode = "log";
+    const setMode = (mode) => {
+      activeMode = mode;
+      logSegBtn.setAttribute("aria-selected", String(mode === "log"));
+      diagSegBtn.setAttribute("aria-selected", String(mode === "diag"));
+      logWrap.hidden = mode !== "log";
+      diag.node.hidden = mode !== "diag";
+      if (mode === "diag") diag.refresh();
+      else {
+        syncRows();
+        restoreScroll();
+      }
+    };
+    logSegBtn.addEventListener("click", () => setMode("log"));
+    diagSegBtn.addEventListener("click", () => setMode("diag"));
+    const shell = el("div", { class: "sztb-log-shell" }, segBar, logWrap, diag.node);
+    root.appendChild(shell);
+    const AT_BOTTOM_SLACK = 10;
+    let autoScroll = true;
+    let lastTop = 0;
+    let visible = false;
+    let keyword = "";
+    let warnCount = 0;
+    let errorCount = 0;
+    const atBottom = () => pre.scrollTop + pre.clientHeight >= pre.scrollHeight - AT_BOTTOM_SLACK;
+    const syncJumpBtn = () => {
+      jumpBottomBtn.hidden = autoScroll || pre.scrollHeight <= pre.clientHeight + AT_BOTTOM_SLACK;
+    };
+    pre.addEventListener("scroll", () => {
+      if (pre.clientHeight === 0) return;
+      lastTop = pre.scrollTop;
+      autoScroll = atBottom();
+      syncJumpBtn();
+    });
+    jumpBottomBtn.addEventListener("click", () => {
+      autoScroll = true;
+      scrollToBottom();
+      syncJumpBtn();
+    });
+    function scrollToBottom() {
+      pre.scrollTop = pre.scrollHeight;
+    }
+    function restoreScroll() {
+      if (autoScroll) scrollToBottom();
+      else pre.scrollTop = Math.min(lastTop, pre.scrollHeight);
+      syncJumpBtn();
+    }
+    function updateWarnBadge() {
+      const total = warnCount + errorCount;
+      warnBadge.hidden = total === 0;
+      warnBadge.textContent = total > 99 ? "99+" : String(total);
+      warnBadge.dataset["tone"] = errorCount > 0 ? "error" : "warn";
+    }
+    function matchesKeyword(formatted) {
+      return keyword === "" || formatted.toLowerCase().includes(keyword);
+    }
+    function line(entry, formatted) {
+      return el("div", {
+        class: "sztb-log-line",
+        text: formatted,
+        data: { level: entry.level, seq: String(entry.seq) }
+      });
+    }
+    function syncEmptyHint() {
+      const count = pre.childElementCount;
+      pre.style.display = count === 0 ? "none" : "";
+      emptyHint2.style.display = count === 0 ? "" : "none";
+      if (count > 0) return;
+      const buffered = rawCount();
+      emptyHint2.textContent = buffered === 0 ? "暂无日志。" : keyword !== "" ? `未找到包含「${searchInput.value.trim()}」的日志。` : `当前没有等级 ≥ ${getLevel()} 的日志（缓冲里另有 ${buffered} 条被过滤掉了）。`;
+    }
+    let cursor = 0;
+    function syncRows() {
+      const batch = readSince(cursor);
+      cursor = batch.cursor;
+      let changed = false;
+      while (pre.firstElementChild && Number(pre.firstElementChild.getAttribute("data-seq")) < batch.firstSeq) {
+        const removedLevel = pre.firstElementChild.getAttribute("data-level");
+        if (removedLevel === "warn") warnCount = Math.max(0, warnCount - 1);
+        else if (removedLevel === "error") errorCount = Math.max(0, errorCount - 1);
+        changed = true;
+        pre.firstElementChild.remove();
+      }
+      if (batch.rows.length) {
+        const fragment = document.createDocumentFragment();
+        for (const entry of batch.rows) {
+          if (entry.level === "warn") warnCount += 1;
+          else if (entry.level === "error") errorCount += 1;
+          const formatted = formatEntry(entry);
+          if (matchesKeyword(formatted)) {
+            fragment.appendChild(line(entry, formatted));
+            changed = true;
+          }
+        }
+        if (fragment.childNodes.length > 0) pre.appendChild(fragment);
+      }
+      updateWarnBadge();
+      if (changed || !pre.childElementCount) syncEmptyHint();
+      return changed;
+    }
+    let frame = null;
+    function cancelPending() {
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+    }
+    function repaint() {
+      cancelPending();
+      const stick = autoScroll || atBottom();
+      cursor = 0;
+      warnCount = 0;
+      errorCount = 0;
+      clear2(pre);
+      syncRows();
+      autoScroll = stick || !pre.childElementCount;
+      restoreScroll();
+    }
+    searchInput.addEventListener("input", () => {
+      keyword = searchInput.value.trim().toLowerCase();
+      repaint();
+    });
+    const sizeObserver = new ResizeObserver(() => {
+      const nowVisible = shell.clientHeight > 0;
+      if (nowVisible === visible) return;
+      visible = nowVisible;
+      cancelPending();
+      if (visible) {
+        if (activeMode === "log") {
+          syncRows();
+          restoreScroll();
+        } else {
+          diag.refresh();
+        }
+      }
+    });
+    sizeObserver.observe(shell);
+    const off = subscribe(() => {
+      if (!visible || activeMode !== "log" || frame !== null) return;
+      frame = requestAnimationFrame(() => {
+        frame = null;
+        if (syncRows() && autoScroll) scrollToBottom();
+        syncJumpBtn();
+      });
+    });
+    return () => {
+      cancelPending();
+      sizeObserver.disconnect();
+      diag.dispose();
+      off();
+    };
+  }
+  var logTab = {
+    id: "common:log",
+    title: "日志",
+    order: 90,
+    css: tabCss,
+    mount: renderTab2
   };
 
   // src/common/utils/url.ts
@@ -2412,7 +3437,7 @@ ${options.desc ?? ""}
   function matchCommitApi(rawUrl) {
     return (rawUrl.split("#")[0] ?? "").includes("/exam/commit");
   }
-  function asRecord(v) {
+  function asRecord2(v) {
     return v !== null && typeof v === "object" ? v : {};
   }
   function pickString(o, key) {
@@ -2422,9 +3447,9 @@ ${options.desc ?? ""}
     return "";
   }
   function readCommit(body, httpStatus = 0) {
-    const top = asRecord(body);
-    const data = asRecord(top["data"]);
-    const rawList = asRecord(data["score_list"]);
+    const top = asRecord2(body);
+    const data = asRecord2(top["data"]);
+    const rawList = asRecord2(data["score_list"]);
     const scoreList = {};
     for (const [k, v] of Object.entries(rawList)) scoreList[k] = typeof v === "string" ? v : String(v);
     const code = typeof top["code"] === "number" ? top["code"] : Number(pickString(top, "code"));
@@ -2916,10 +3941,10 @@ ${options.desc ?? ""}
     const images = [];
     let issue;
     const stack = [{ name: "", children: [] }];
-    const emit3 = (value) => {
+    const emit4 = (value) => {
       if (value !== "") stack.at(-1).children.push(value);
     };
-    const pop = () => emit3(renderElement(stack.pop()));
+    const pop = () => emit4(renderElement(stack.pop()));
     const html = source.replace(/<!--[\s\S]*?(?:-->|$)/g, "").replace(
       /<script\b[^>]*\btype\s*=\s*["']math\/tex(?:[^"']*)["'][^>]*>([\s\S]*?)<\/script\s*>/gi,
       (_, formula) => " " + formula.replaceAll("<", "&lt;") + " "
@@ -2927,12 +3952,12 @@ ${options.desc ?? ""}
     const tokens = /<\/?([a-z][a-z0-9:-]*)(?=[\s/>])(?:"[^"]*"|'[^']*'|[^"'>])*>/gi;
     let cursor = 0;
     for (const match of html.matchAll(tokens)) {
-      emit3(safeText(html.slice(cursor, match.index)));
+      emit4(safeText(html.slice(cursor, match.index)));
       cursor = match.index + match[0].length;
       const tag = match[0];
       const name = match[1].toLowerCase();
       if (!VOID_TAGS.has(name) && !BLOCK_TAGS.has(name) && !UNSUPPORTED_TAGS.has(name) && !INLINE_TAGS.has(name)) {
-        if (/^<\/?[a-z][a-z0-9:-]*\s*>$/i.test(tag)) emit3(safeText(tag));
+        if (/^<\/?[a-z][a-z0-9:-]*\s*>$/i.test(tag)) emit4(safeText(tag));
         continue;
       }
       if (tag.startsWith("</")) {
@@ -2949,17 +3974,17 @@ ${options.desc ?? ""}
         else if (dataUrl !== null) images.push({ dataUrl, alt, scope });
         else if (assetUrl !== null) images.push({ assetUrl, alt, scope });
         else issue ??= "题目含有无法安全读取的图片";
-        emit3(alt === "" ? " [图片] " : " [图片：" + alt + "] ");
+        emit4(alt === "" ? " [图片] " : " [图片：" + alt + "] ");
         continue;
       }
       if (UNSUPPORTED_TAGS.has(name)) issue ??= "题目含有暂不支持的图形或媒体内容";
-      if (name === "br" || name === "hr") emit3("\n");
+      if (name === "br" || name === "hr") emit4("\n");
       if (!VOID_TAGS.has(name) && !tag.endsWith("/>")) {
         if (stack.length >= 100) return { text: "", images: [], issue: "题目结构超出处理上限" };
         stack.push({ name, children: [] });
       }
     }
-    emit3(safeText(html.slice(cursor)));
+    emit4(safeText(html.slice(cursor)));
     while (stack.length > 1) pop();
     const text2 = stack[0].children.join("").replace(/[^\S\n]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
     return issue === void 0 ? { text: text2, images } : { text: text2, images, issue };
@@ -3481,11 +4506,13 @@ ${prompt}` : prompt);
   var log6 = scoped("uooc/settings");
   var SITE_ID = "uooc";
   var GROUP = {
-    /** 播放器行为（U1/U2/U4） */
+    /** 播放器与视频弹题行为（二倍速 / 静音 / 防暂停 / 视频小题） */
     VIDEO: "视频",
-    /** 接管的等待参数（wait-before / hold-after / wait-timeout），渲染在【等待】页 */
+    /** 接管策略（遇到测验是否自动启动 AI） */
+    TAKEOVER: "接管",
+    /** 接管的等待参数（wait-before / hold-after / wait-timeout） */
     WAIT: "等待参数",
-    /** AI 作答（U6–U9） */
+    /** AI 作答辅助 */
     AI: "AI 作答"
   };
   var TOGGLE = {
@@ -3546,7 +4573,7 @@ ${prompt}` : prompt);
       desc: "视频弹题时自动选答案并点击确定。关闭后由你作答。",
       risk: "irreversible",
       default: false,
-      group: GROUP.AI
+      group: GROUP.VIDEO
     },
     {
       id: TOGGLE.CAPTCHA_SOUND,
@@ -3562,7 +4589,7 @@ ${prompt}` : prompt);
       desc: "连播遇到测验脚本就在页内答题 iframe 里拉题问模型、逐题回填；提交前会弹确认框，人机验证码要你手动点一下",
       risk: "irreversible",
       default: false,
-      group: GROUP.AI
+      group: GROUP.TAKEOVER
     }
   ];
   function registerUoocSettings() {
@@ -3621,7 +4648,7 @@ ${prompt}` : prompt);
   function waitTimeoutMs() {
     return readMs(VALUE.WAIT_TIMEOUT_MS, 3e4);
   }
-  var AI_PROFILES_KEY = "uooc:ai-profiles";
+  var AI_PROFILES_KEY2 = "uooc:ai-profiles";
   var AI_ACTIVE_KEY = "uooc:ai-active-profile";
   var DEFAULT_PROFILE_ID = "default";
   var memoryKeys = /* @__PURE__ */ new Map();
@@ -3745,7 +4772,7 @@ ${prompt}` : prompt);
     };
   }
   function aiProfiles() {
-    const saved = read(AI_PROFILES_KEY, null);
+    const saved = read(AI_PROFILES_KEY2, null);
     if (!Array.isArray(saved)) return [legacyProfile()];
     const profiles = [];
     for (const candidate of saved) {
@@ -3825,7 +4852,7 @@ ${prompt}` : prompt);
     if (old !== void 0 && !sameOrigin) setAiProfileSecret(profile.id, "");
     const { id, name, baseUrl, model, timeoutMs, concurrency, responseFormat, vision, deepSeek } = profile;
     const stored = { id, name, baseUrl, model, timeoutMs, concurrency, responseFormat, vision, ...profileDeepSeek(baseUrl, deepSeek) };
-    write(AI_PROFILES_KEY, old === void 0 ? [...profiles, stored] : profiles.map((item) => item.id === id ? stored : item));
+    write(AI_PROFILES_KEY2, old === void 0 ? [...profiles, stored] : profiles.map((item) => item.id === id ? stored : item));
     if (replacementKey !== void 0) {
       setAiProfileSecret(id, replacementKey, endpoint.url === void 0 ? void 0 : new URL(endpoint.url).origin);
     }
@@ -3835,7 +4862,7 @@ ${prompt}` : prompt);
     const remaining = aiProfiles().filter((profile) => profile.id !== id);
     if (remaining.length === 0) return;
     setAiProfileSecret(id, "");
-    write(AI_PROFILES_KEY, remaining);
+    write(AI_PROFILES_KEY2, remaining);
     if (read(AI_ACTIVE_KEY, DEFAULT_PROFILE_ID) === id) write(AI_ACTIVE_KEY, remaining[0].id);
   }
   function withCourseReference(cfg, courseId) {
@@ -4025,7 +5052,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
   var log8 = scoped("uooc/notice");
   var seq2 = 0;
   var list = [];
-  var listeners2 = /* @__PURE__ */ new Set();
+  var listeners4 = /* @__PURE__ */ new Set();
   var sink = null;
   function noticeBind(host) {
     sink = host;
@@ -4034,9 +5061,9 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     return list;
   }
   function subscribeNotice(fn) {
-    listeners2.add(fn);
+    listeners4.add(fn);
     return () => {
-      listeners2.delete(fn);
+      listeners4.delete(fn);
     };
   }
   function clockText(at) {
@@ -4044,8 +5071,8 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     const p = (n) => String(n).padStart(2, "0");
     return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
   }
-  function emit() {
-    for (const fn of [...listeners2]) {
+  function emit2() {
+    for (const fn of [...listeners4]) {
       try {
         fn();
       } catch (err) {
@@ -4060,12 +5087,12 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     if (options.dedupe !== false && last !== void 0 && last.text === msg && last.kind === kind) {
       const merged = { ...last, at: Date.now(), count: last.count + 1 };
       list = [...list.slice(0, -1), merged];
-      emit();
+      emit2();
       return;
     }
     seq2 += 1;
     list = [...list, { id: seq2, at: Date.now(), kind, text: msg, count: 1 }].slice(-MAX_NOTICES);
-    emit();
+    emit2();
     if (options.quiet === true) return;
     const sticky = kind === "warn" || kind === "error";
     if (sink === null) {
@@ -4109,7 +5136,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     launch.style.textDecoration = "none";
     const refresh = el("button", { class: "sztb-btn", text: "读取模型", attrs: { type: "button" } });
     const status = el("div", { class: "sztb-field-desc", attrs: { role: "status" } });
-    const provider2 = el(
+    const provider = el(
       "select",
       { class: "sztb-select", attrs: { "aria-label": "本地服务商" } },
       option("codex", "Codex"),
@@ -4117,7 +5144,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     );
     const models = el("select", { class: "sztb-select", attrs: { "aria-label": "本地模型" } });
     const effort = el("select", { class: "sztb-select", attrs: { "aria-label": "推理强度" } });
-    const row3 = (label, element) => el(
+    const row = (label, element) => el(
       "label",
       { class: "sztb-field" },
       el("span", { class: "sztb-field-label", text: label }),
@@ -4126,9 +5153,9 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     const choices = el(
       "div",
       { class: "sztb-field" },
-      row3("本地服务商", provider2),
-      row3("本地模型", models),
-      row3("推理强度", effort)
+      row("本地服务商", provider),
+      row("本地模型", models),
+      row("推理强度", effort)
     );
     const node = el(
       "div",
@@ -4143,10 +5170,10 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     let active = "";
     let lastRenderKey = "";
     let pending;
-    const rows = () => cache2.get(provider2.value) ?? [];
+    const rows = () => cache2.get(provider.value) ?? [];
     function levels(selected = "") {
       const list2 = rows().find((item) => item.id === models.value)?.efforts ?? [];
-      const required = provider2.value === "antigravity" && list2.length > 0;
+      const required = provider.value === "antigravity" && list2.length > 0;
       effort.replaceChildren(...required ? [] : [option("", "默认")], ...list2.map((level) => option(level, level)));
       if (selected && !list2.includes(selected)) effort.add(option(selected, selected + "（已保存）"));
       effort.value = selected || (required ? list2[0] : "");
@@ -4154,7 +5181,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     }
     function draw() {
       const spec = parseLocalModelSpec(model.value);
-      provider2.value = spec.provider;
+      provider.value = spec.provider;
       models.replaceChildren(option("", "CLI 默认模型"), ...rows().map((item) => option(item.id, item.label)));
       if (spec.slug && !rows().some((item) => item.id === spec.slug)) models.add(option(spec.slug, spec.slug + "（已保存）"));
       models.value = spec.slug;
@@ -4162,8 +5189,8 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       lastRenderKey = `${spec.provider}|${model.value}|${cacheVersion.get(spec.provider) ?? 0}`;
     }
     function commit() {
-      model.value = [provider2.value, models.value, effort.value].filter(Boolean).join(":");
-      lastRenderKey = `${provider2.value}|${model.value}|${cacheVersion.get(provider2.value) ?? 0}`;
+      model.value = [provider.value, models.value, effort.value].filter(Boolean).join(":");
+      lastRenderKey = `${provider.value}|${model.value}|${cacheVersion.get(provider.value) ?? 0}`;
       changed();
     }
     function sync(local) {
@@ -4182,7 +5209,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
         const renderKey = `${spec.provider}|${model.value}|${cacheVersion.get(spec.provider) ?? 0}`;
         if (renderKey !== lastRenderKey) draw();
       }
-      return provider2.value === "codex" && rows().find((item) => item.id === models.value)?.vision !== false;
+      return provider.value === "codex" && rows().find((item) => item.id === models.value)?.vision !== false;
     }
     async function connect(starting) {
       pending?.abort();
@@ -4251,8 +5278,8 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       void connect(true);
     });
     refresh.addEventListener("click", () => void connect(false));
-    provider2.addEventListener("change", () => {
-      model.value = provider2.value;
+    provider.addEventListener("change", () => {
+      model.value = provider.value;
       lastRenderKey = "";
       changed();
       void connect(false);
@@ -5016,7 +6043,10 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
         advanced.open = true;
       },
       onUploadRequest: () => tools.openUpload(),
-      onCourseChange: () => tools.reset()
+      onCourseChange: () => {
+        tools.reset();
+        updatePreview();
+      }
     });
     const advanced = el(
       "details",
@@ -6238,46 +7268,72 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     budget.value = String(settings.budget);
     const model = el("input", { class: "sztb-input", attrs: { type: "text", maxlength: 200, placeholder: "可留空" } });
     model.value = settings.reviewModel;
-    const explain = el("input", { attrs: { type: "checkbox" } });
+    const explain = el("input", { class: "sztb-switch", attrs: { type: "checkbox", role: "switch", id: "sztb-runner-explain" } });
     explain.checked = settings.explain;
-    const cache2 = el("input", { attrs: { type: "checkbox" } });
+    const cache2 = el("input", { class: "sztb-switch", attrs: { type: "checkbox", role: "switch", id: "sztb-runner-cache" } });
     cache2.checked = settings.cache;
-    const status = el("p", { class: "sztb-field-desc", attrs: { role: "status" } });
+    const status = el("div", { class: "sztb-field-desc", attrs: { role: "status" } });
     function save() {
       const limit = budget.valueAsNumber;
       if (!Number.isSafeInteger(limit) || limit < 0 || limit > 1e4) {
+        status.dataset["kind"] = "error";
         status.textContent = "请输入 0 到 10000 的整数。";
         return;
       }
       try {
         write(KEY, { budget: limit, explain: explain.checked, reviewModel: model.value.trim(), cache: cache2.checked });
         if (!cache2.checked) clearAnswerCache();
+        status.dataset["kind"] = "ok";
         status.textContent = "已保存，下次启动作答时生效。";
       } catch {
+        status.dataset["kind"] = "error";
         status.textContent = "保存失败，请检查脚本存储权限。";
       }
     }
-    root.appendChild(el(
-      "details",
-      { class: "sztb-field", attrs: { open: true } },
-      el("summary", { text: "作答策略" }),
-      el("label", { class: "sztb-field-desc" }, "每次任务最多请求次数（0 为不限）", attachStepper(budget)),
-      el("label", { class: "sztb-field-desc" }, "复核模型 ID（同一接口，只用于有分歧的题）", model),
-      el("label", { class: "sztb-field-desc" }, explain, " 生成简短解题说明"),
-      el("label", { class: "sztb-field-desc" }, cache2, " 缓存一致的答案（当前页面，最多 30 分钟）"),
+    const switchRow = (input2, title, desc) => el(
+      "div",
+      { class: "sztb-row sztb-row-switch" },
       el(
         "div",
-        { class: "sztb-modal-foot" },
-        el("button", { class: "sztb-btn", text: "保存策略", attrs: { type: "button" }, on: { click: save } }),
-        el("button", { class: "sztb-btn", text: "清空缓存", attrs: { type: "button" }, on: {
-          click: () => {
-            clearAnswerCache();
-            status.textContent = "已清空当前页面的答案缓存。";
-          }
-        } })
+        { class: "sztb-row-main" },
+        el("label", { class: "sztb-row-label", text: title, attrs: { for: input2.id } }),
+        el("span", { class: "sztb-row-desc", text: desc })
       ),
-      status
-    ));
+      input2
+    );
+    root.appendChild(
+      el(
+        "details",
+        { class: "sztb-card-details" },
+        el("summary", {}, el("span", { text: "作答策略" }), el("span", { class: "sztb-summary-meta", text: "预算 / 复核 / 缓存" })),
+        el(
+          "div",
+          { class: "sztb-card-details-body" },
+          el("div", { class: "sztb-field" }, el("label", { class: "sztb-field-label", text: "每次任务最大请求数（0 为不限）" }), attachStepper(budget)),
+          el("div", { class: "sztb-field" }, el("label", { class: "sztb-field-label", text: "复核模型 ID（同一接口，仅分歧题使用）" }), model),
+          switchRow(explain, "生成简短解题说明", "开启后会随答案附带简要思路，略微增加 token 消耗。"),
+          switchRow(cache2, "缓存一致的答案", "仅当前页面有效，最多保留 30 分钟。"),
+          el(
+            "div",
+            { class: "sztb-toolbar" },
+            el("button", { class: "sztb-btn", text: "保存策略", attrs: { type: "button", "data-variant": "primary", "data-size": "sm" }, on: { click: save } }),
+            el("button", {
+              class: "sztb-btn",
+              text: "清空缓存",
+              attrs: { type: "button", "data-size": "sm" },
+              on: {
+                click: () => {
+                  clearAnswerCache();
+                  status.dataset["kind"] = "ok";
+                  status.textContent = "已清空当前页面的答案缓存。";
+                }
+              }
+            })
+          ),
+          status
+        )
+      )
+    );
   }
 
   // src/sites/uooc/ai/runner.ts
@@ -6307,7 +7363,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       cacheHits
     });
     const idlePhase = () => pending > 0 ? "requesting" : retrying > 0 ? "retrying" : "idle";
-    const emit3 = (phase) => {
+    const emit4 = (phase) => {
       try {
         onUpdate?.(snapshot(phase));
       } catch {
@@ -6328,7 +7384,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
         if (terminalError || settings.budget > 0 && requests >= settings.budget) return false;
         requests += 1;
         pending += 1;
-        emit3("requesting");
+        emit4("requesting");
         return true;
       },
       finishRequest(usage) {
@@ -6340,18 +7396,18 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
         }
         searches += usage?.searches ?? 0;
         fetches += usage?.fetches ?? 0;
-        emit3(idlePhase());
+        emit4(idlePhase());
       },
       reportParsing() {
-        emit3("parsing");
+        emit4("parsing");
       },
       setWaiting(waiting) {
         retrying += waiting ? 1 : -1;
-        emit3(idlePhase());
+        emit4(idlePhase());
       },
       reportCacheHit() {
         cacheHits += 1;
-        emit3("cache");
+        emit4("cache");
       },
       postpone(ms) {
         retryAt = Math.max(retryAt, Date.now() + ms);
@@ -6665,18 +7721,18 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
   };
   var EMPTY = { course: null, quiz: null };
   var state = EMPTY;
-  var listeners3 = /* @__PURE__ */ new Set();
+  var listeners5 = /* @__PURE__ */ new Set();
   function monitorState() {
     return state;
   }
   function subscribeMonitor(fn) {
-    listeners3.add(fn);
+    listeners5.add(fn);
     return () => {
-      listeners3.delete(fn);
+      listeners5.delete(fn);
     };
   }
-  function emit2() {
-    for (const fn of [...listeners3]) {
+  function emit3() {
+    for (const fn of [...listeners5]) {
       try {
         fn();
       } catch (err) {
@@ -6686,12 +7742,12 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
   }
   function setCourseProgress(p) {
     state = { ...state, course: p };
-    emit2();
+    emit3();
   }
   var quiz = null;
   function publishQuiz() {
     state = { ...state, quiz };
-    emit2();
+    emit3();
   }
   function quizBegin(tid, questions, preserve = false, courseLabel, hasCourseContext, referenceFileName) {
     const previous = preserve && quiz?.tid === tid ? new Map(quiz.questions.map((q) => [q.qid, q])) : /* @__PURE__ */ new Map();
@@ -6771,29 +7827,31 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     "flex-direction:column",
     "gap:10px",
     "padding:18px 20px",
-    "background:rgba(17,21,27,.9)",
-    "color:#f2f4f7",
-    'font:13px/1.55 -apple-system,"Segoe UI",system-ui,sans-serif'
+    "background:rgba(15,23,42,.86)",
+    "backdrop-filter:blur(10px)",
+    "color:#f1f5f9",
+    'font:13px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",system-ui,sans-serif'
   ].join(";");
   var HIDE_BTN_CSS = [
     "flex:none",
     "cursor:pointer",
-    "border:1px solid rgba(255,255,255,.35)",
-    "border-radius:6px",
-    "background:transparent",
-    "color:#f2f4f7",
-    "font:12.5px/1 inherit",
-    "padding:7px 12px"
+    "border:1px solid rgba(255,255,255,.28)",
+    "border-radius:7px",
+    "background:rgba(255,255,255,.08)",
+    "color:#f1f5f9",
+    "font:12px/1 inherit",
+    "padding:6px 11px"
   ].join(";");
-  var BAR_CSS = "height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden";
-  var BAR_FILL_CSS = "height:100%;width:0;background:#3b82f6;transition:width .2s ease";
+  var BAR_CSS = "height:7px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden";
+  var BAR_FILL_CSS = "height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#60a5fa,#3b82f6);transition:width .25s ease";
   var LIST_CSS = [
     "flex:1",
     "min-height:0",
     "overflow:auto",
     "border:1px solid rgba(255,255,255,.14)",
-    "border-radius:8px",
-    "padding:6px 10px",
+    "border-radius:10px",
+    "background:rgba(15,23,42,.45)",
+    "padding:8px 11px",
     "font-size:12.5px",
     "line-height:1.75"
   ].join(";");
@@ -6883,7 +7941,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     if (!visible) return;
     o.node.style.inset = o.compact ? "auto 10px 10px 10px" : "0";
     o.node.style.padding = o.compact ? "8px 10px" : "18px 20px";
-    o.node.style.borderRadius = o.compact ? "6px" : "0";
+    o.node.style.borderRadius = o.compact ? "10px" : "0";
     o.compactToggle.textContent = o.compact ? "展开" : "收起";
     o.compactToggle.setAttribute("aria-expanded", String(!o.compact));
     o.live.style.display = o.compact ? "none" : "flex";
@@ -6906,12 +7964,12 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
         `已处理 ${quiz2.done}/${quiz2.total} 题`
       )
     );
-    const bar2 = mk(doc, "div", BAR_CSS);
+    const bar = mk(doc, "div", BAR_CSS);
     const fill = mk(doc, "div", BAR_FILL_CSS);
     const pct = quiz2.total <= 0 ? 0 : Math.round(quiz2.done / quiz2.total * 100);
     fill.style.setProperty("width", `${pct}%`);
-    bar2.appendChild(fill);
-    o.live.appendChild(bar2);
+    bar.appendChild(fill);
+    o.live.appendChild(bar);
     const list2 = mk(doc, "div", LIST_CSS);
     if (quiz2.questions.length === 0) {
       list2.appendChild(mk(doc, "div", "opacity:.7", "还没读到题目"));
@@ -7035,6 +8093,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       if (visible) {
         dismiss = noticePost("测验验证码已弹出，请在试卷页面手动完成验证", "warn", { dedupe: false });
         playQuizAlertSound("verification");
+        sendSystemNotice("需要完成人机验证", "优课测验弹出验证码，请切回试卷页面手动完成验证。", { tag: "uooc-captcha" });
       } else {
         dismiss?.();
         dismiss = void 0;
@@ -7590,6 +8649,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     const controller2 = new AbortController();
     const signal = ownerSignal === void 0 ? controller2.signal : AbortSignal.any([controller2.signal, ownerSignal]);
     activeRun = controller2;
+    setActivity("uooc:ai", { tabId: "uooc:ai", label: "AI 正在作答测验", kind: "running" });
     const href = location.href;
     const frame = quizFrameOnPage(tid);
     let boundDoc = null;
@@ -7649,6 +8709,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       clearInterval(watch);
       controller2.abort();
       quizOverlayClose();
+      setActivity("uooc:ai", null);
       activeRun = null;
       notifyRun();
     }
@@ -7822,7 +8883,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     };
     const incomplete = auditAnswers(all, run);
     const reportIncomplete = (count) => {
-      const message = `已检查 ${all.length} 道题，${count} 道为空或未填完整。请在【监视】定位并补齐后提交。`;
+      const message = `已检查 ${all.length} 道题，${count} 道为空或未填完整。请在【答题审核】定位并补齐后提交。`;
       const held = monitorState().quiz?.questions.filter((q) => q.incomplete && q.status === "review").length ?? 0;
       const details = [
         held > 0 ? `${held} 道已有建议，待核对后应用。` : "",
@@ -7837,7 +8898,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       return pendingResult;
     }
     if (!auto && intent !== "submit") {
-      if (intent !== "draft") quizPhase("reviewing", `已检查 ${all.length} 道题，全部已填写。请到【监视】核对答案，再决定是否提交`);
+      if (intent !== "draft") quizPhase("reviewing", `已检查 ${all.length} 道题，全部已填写。请到【答题审核】核对答案，再决定是否提交`);
       return pendingResult;
     }
     const failure = summarizeFailures(failures);
@@ -7847,13 +8908,14 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     ];
     if (reviewCount > 0) bodyLines.push(`${reviewCount} 道题有待核对的建议。`);
     if (skippedKind > 0) bodyLines.push(`跳过 ${skippedKind} 道不支持的题型。`);
-    if (filled < todo.length) bodyLines.push(`有 ${todo.length - filled} 道没填进去（见【监视】页的逐题表）。`);
+    if (filled < todo.length) bodyLines.push(`有 ${todo.length - filled} 道没填进去（见【答题审核】页的逐题表）。`);
     if (failure !== "") bodyLines.push(failure);
     bodyLines.push("");
     bodyLines.push("点【开始提交】后，请手动完成站点验证码。验证成功后站点会继续提交，脚本会等待交卷结果。");
     bodyLines.push("未通过时，脚本可重答本次填入的低分题。再次提交前会请你确认。");
     checkVideoQuizClosed();
     quizPhase("confirming", `已填入 ${filled} 道，等你确认提交`);
+    sendSystemNotice("UOOC 测验待确认提交", `已填入 ${filled} 道题，请切回页面确认并完成验证。`, { tag: "uooc-ai" });
     const confirmation = host.confirm({
       title: "答案已填好，确认提交？",
       body: bodyLines.join("\n"),
@@ -7934,10 +8996,9 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     }
     if (commit !== null) {
       const passed = isCommitHttpOk(commit) && commit.verdict === "pass";
-      quizEnd(
-        passed ? `已通过（得分 ${commit.score}）` : !isCommitHttpOk(commit) ? `站点请求返回 HTTP ${commit.httpStatus}，请核对提交状态` : commit.verdict === "fail" ? `仍未通过：${commit.message}` : `提交完成，但读不懂站点回话：${commit.message}`,
-        passed ? "success" : "warn"
-      );
+      const resultMsg = passed ? `已通过（得分 ${commit.score}）` : !isCommitHttpOk(commit) ? `站点请求返回 HTTP ${commit.httpStatus}，请核对提交状态` : commit.verdict === "fail" ? `仍未通过：${commit.message}` : `提交完成，但读不懂站点回话：${commit.message}`;
+      quizEnd(resultMsg, passed ? "success" : "warn");
+      sendSystemNotice("UOOC 测验已交卷", resultMsg, { tag: "uooc-ai" });
     } else {
       quizEnd(first.submitted ? "已点击提交，站点结果未知" : "没有提交，请检查试卷上的提交按钮", "warn");
     }
@@ -7951,133 +9012,6 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
       retried
     };
   }
-
-  // src/sites/uooc/tabs/ai.ts
-  function button3(text2, click, primary = false) {
-    return el("button", {
-      class: "sztb-btn",
-      text: text2,
-      attrs: { type: "button", ...primary ? { "data-variant": "primary" } : {} },
-      on: { click }
-    });
-  }
-  function hint3(text2 = "", live = false) {
-    return el("div", { class: "sztb-field-desc", text: text2, attrs: live ? { role: "status" } : {} });
-  }
-  function profileUsable(profile) {
-    return validateLlmEndpoint(profile.baseUrl).url !== void 0 && profile.model.trim() !== "";
-  }
-  var UOOC_AI_TAB = {
-    id: `${SITE_ID}:ai`,
-    title: "AI 作答",
-    order: 210,
-    mount(root, ctx) {
-      let disposed = false;
-      const status = hint3("", true);
-      const profileSelect = el("select", {
-        class: "sztb-select",
-        attrs: { id: "sztb-ai-active-profile", "aria-label": "选择模型配置" }
-      });
-      const configStatus = hint3("", true);
-      const configSection = el(
-        "section",
-        { class: "sztb-field", attrs: { id: AI_MODEL_CONFIG_ANCHOR } },
-        el("div", { class: "sztb-group-title", text: "模型配置" }),
-        profileSelect,
-        hint3("在【全局设置】标签页中新建、编辑或删除模型配置。"),
-        configStatus
-      );
-      function refreshProfiles() {
-        const profiles = aiProfiles();
-        const active = activeAiProfile();
-        profileSelect.replaceChildren(...profiles.map((item) => el("option", {
-          text: profileUsable(item) ? item.name : `${item.name}（已失效）`,
-          attrs: { value: item.id }
-        })));
-        profileSelect.value = active.id;
-        const usable2 = aiConfig() !== null;
-        profileSelect.setAttribute("aria-invalid", String(!usable2));
-        configStatus.dataset["kind"] = usable2 ? "ok" : "error";
-        configStatus.textContent = usable2 ? "" : INVALID_MODEL_CONFIG_MESSAGE;
-      }
-      profileSelect.addEventListener("change", () => {
-        if (aiProfileEditorDirty()) {
-          profileSelect.value = activeAiProfile().id;
-          configStatus.dataset["kind"] = "error";
-          configStatus.textContent = "请先到【全局设置】保存或取消当前模型配置修改。";
-          return;
-        }
-        try {
-          selectAiProfile(profileSelect.value);
-          syncAiProfileViews();
-          refreshProfiles();
-          if (aiConfig() === null) revealInvalidModelConfig(ctx.host);
-        } catch {
-          profileSelect.value = activeAiProfile().id;
-          configStatus.dataset["kind"] = "error";
-          configStatus.textContent = "无法切换模型配置，请检查脚本管理器的存储设置。";
-        }
-      });
-      function start(mode) {
-        const tid = quizTidOnPage();
-        if (tid === null) {
-          status.textContent = "请先打开一个测验。";
-          return;
-        }
-        if (mode !== "draft" && aiProfileEditorDirty()) {
-          status.textContent = "请先到【全局设置】保存或取消当前模型配置修改。";
-          return;
-        }
-        if (mode !== "draft" && aiConfig() === null) {
-          status.textContent = INVALID_MODEL_CONFIG_MESSAGE;
-          revealInvalidModelConfig(ctx.host);
-          return;
-        }
-        if (mode !== "draft" && preExamNoticeOpen()) {
-          status.textContent = "请先在页面上填写【考前说明】并点击【开始考试】，再回来点【开始作答】。";
-          return;
-        }
-        if (mode !== "draft" && isStandaloneQuizPage()) ctx.host.activateTab("uooc:monitor");
-        void runQuizAnswer(tid, ctx.host, void 0, mode);
-      }
-      const runBtn = button3("开始作答", () => start(), true);
-      const restoreBtn = button3("恢复草稿", () => start("draft"));
-      const stopBtn = button3("停止 AI", stopQuizAnswer);
-      const reviewBtn = button3("查看逐题审核", () => ctx.host.activateTab("uooc:monitor"));
-      root.append(el(
-        "section",
-        { class: "sztb-field" },
-        el("div", { class: "sztb-group-title", text: "当前测验" }),
-        hint3("完成回填后可检查答案，提交前需要确认。"),
-        el("div", { class: "sztb-toolbar" }, runBtn, restoreBtn, stopBtn, reviewBtn),
-        status
-      ));
-      root.append(renderSiteSettings(SITE_ID, null, ctx, { onlyGroups: [GROUP.AI] }));
-      root.append(configSection);
-      mountRunnerSettings(root);
-      const offViews = subscribeAiProfileViews(() => {
-        if (!disposed) refreshProfiles();
-      });
-      const sync = () => {
-        const running2 = isQuizRunning();
-        runBtn.disabled = running2;
-        restoreBtn.disabled = running2;
-        stopBtn.disabled = !running2;
-        const quiz2 = monitorState().quiz;
-        status.textContent = quiz2 === null ? running2 ? "正在等待试卷加载并读取题目…" : "请在测验页面启动 AI 作答。" : `${QUIZ_PHASE_TEXT[quiz2.phase]} · 已处理 ${quiz2.done}/${quiz2.total} 题${quiz2.message ? ` · ${quiz2.message}` : ""}`;
-      };
-      refreshProfiles();
-      sync();
-      const offRun = subscribeQuizRun(sync);
-      const offProgress = subscribeMonitor(sync);
-      return () => {
-        disposed = true;
-        offViews();
-        offRun();
-        offProgress();
-      };
-    }
-  };
 
   // src/sites/uooc/catalog.ts
   function buildCourseRows(points) {
@@ -8121,9 +9055,9 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     }
     return rows;
   }
-  function isCurrentRow(row3, currentId) {
+  function isCurrentRow(row, currentId) {
     if (currentId === null) return false;
-    return row3.ids.includes(currentId);
+    return row.ids.includes(currentId);
   }
 
   // src/sites/uooc/takeover-utils.ts
@@ -8432,9 +9366,9 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
   var IDLE_TEXT = "已停止 —— 点【开始接管】从第一个未完成任务点接着走";
   var statusText = IDLE_TEXT;
   var controller = null;
-  var listeners4 = /* @__PURE__ */ new Set();
-  function notify() {
-    for (const fn of [...listeners4]) {
+  var listeners6 = /* @__PURE__ */ new Set();
+  function notify2() {
+    for (const fn of [...listeners6]) {
       try {
         fn();
       } catch {
@@ -8443,16 +9377,16 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
   }
   function setStatus(text2, kind = "info") {
     statusText = text2;
-    notify();
+    notify2();
     noticePost(text2, kind);
   }
   function takeoverStatus() {
     return { running: controller !== null, text: statusText };
   }
   function subscribeTakeover(fn) {
-    listeners4.add(fn);
+    listeners6.add(fn);
     return () => {
-      listeners4.delete(fn);
+      listeners6.delete(fn);
     };
   }
   function takeoverStart(host) {
@@ -8463,6 +9397,7 @@ ${typeof page?.text === "string" ? page.text : ""}`).join("\n\n");
     }
     controller = new AbortController();
     const signal = controller.signal;
+    setActivity("uooc:takeover", { tabId: "uooc:autoplay", label: "UOOC 课程接管中", kind: "running" });
     setStatus("接管中：正在读取课程目录…");
     void loop(host, signal).catch((err) => {
       if (controller?.signal !== signal) return;
@@ -8481,6 +9416,7 @@ ${detail}`);
   }
   function release() {
     controller = null;
+    setActivity("uooc:takeover", null);
     setCourseProgress(null);
   }
   function stop(text2) {
@@ -8491,6 +9427,7 @@ ${detail}`);
     release();
     setStatus(status, "warn");
     log15.warn(status);
+    sendSystemNotice("UOOC 接管已停止", status, { tag: "uooc-takeover" });
     await host.alert({
       title: "接管已停止",
       body,
@@ -8557,6 +9494,7 @@ ${detail}
       if (sum.done === sum.total) {
         release();
         setStatus("已停止 —— 全部任务点都完成了 🎉");
+        sendSystemNotice("UOOC 课程已完成", "当前课程的全部任务点已完成！", { tag: "uooc-takeover" });
         log15.info("全部任务点都完成了");
         return;
       }
@@ -8820,12 +9758,253 @@ ${detail}
     return give(true, last === null ? null : last.verdict, rounds);
   }
 
+  // src/sites/uooc/tabs/ai.ts
+  function button3(text2, click, variant, size) {
+    return el("button", {
+      class: "sztb-btn",
+      text: text2,
+      attrs: {
+        type: "button",
+        ...variant ? { "data-variant": variant } : {},
+        ...size ? { "data-size": size } : {}
+      },
+      on: { click }
+    });
+  }
+  function hint3(text2 = "", live = false) {
+    return el("div", { class: "sztb-field-desc", text: text2, attrs: live ? { role: "status" } : {} });
+  }
+  function profileUsable(profile) {
+    return validateLlmEndpoint(profile.baseUrl).url !== void 0 && profile.model.trim() !== "";
+  }
+  var UOOC_AI_TAB = {
+    id: `${SITE_ID}:ai`,
+    title: "AI 答题",
+    order: 210,
+    mount(root, ctx) {
+      let disposed = false;
+      const status = hint3("", true);
+      const progressFill = el("div", { class: "sztb-bar-fill" });
+      const progressWrap = el("div", { class: "sztb-bar", attrs: { hidden: true } }, progressFill);
+      const profileBadge = el("span", { class: "sztb-pill", text: "未配置" });
+      const profileSelect = el("select", {
+        class: "sztb-select",
+        attrs: { id: "sztb-ai-active-profile", "aria-label": "选择模型配置" }
+      });
+      const configStatus = hint3("", true);
+      const refSummary = el("div", { class: "sztb-kpi-row", attrs: { hidden: true } });
+      const jumpConfigBtn = button3(
+        "配置模型 →",
+        () => ctx.host.activateTab("common:settings", "#sztb-global-model-config"),
+        "soft",
+        "sm"
+      );
+      const configSection = el(
+        "section",
+        { class: "sztb-card", attrs: { id: AI_MODEL_CONFIG_ANCHOR } },
+        el("div", { class: "sztb-card-head" }, el("span", { class: "sztb-card-title", text: "模型方案" }), profileBadge),
+        profileSelect,
+        el("div", { class: "sztb-toolbar" }, jumpConfigBtn),
+        refSummary,
+        configStatus
+      );
+      function refreshProfiles() {
+        const profiles = aiProfiles();
+        const active = activeAiProfile();
+        profileSelect.replaceChildren(...profiles.map((item) => el("option", {
+          text: profileUsable(item) ? item.name : `${item.name}（已失效）`,
+          attrs: { value: item.id }
+        })));
+        profileSelect.value = active.id;
+        const usable2 = aiConfig() !== null;
+        const isLocal = isLocalBridgeEndpoint(active.baseUrl);
+        const isDs = isDeepSeekEndpoint(active.baseUrl);
+        profileSelect.setAttribute("aria-invalid", String(!usable2));
+        if (!usable2) {
+          profileBadge.textContent = "配置失效";
+          profileBadge.dataset["tone"] = "error";
+        } else if (isLocal) {
+          profileBadge.textContent = "本地桥接";
+          profileBadge.dataset["tone"] = "warn";
+        } else if (isDs) {
+          profileBadge.textContent = "DeepSeek";
+          profileBadge.dataset["tone"] = "ok";
+        } else {
+          profileBadge.textContent = "已就绪";
+          profileBadge.dataset["tone"] = "ok";
+        }
+        refSummary.replaceChildren();
+        if (isDs && usable2) {
+          const cid = referenceCourseId();
+          const file = courseReferenceFile(cid);
+          const text2 = courseReferenceText(cid);
+          refSummary.hidden = false;
+          refSummary.appendChild(
+            el("span", {
+              class: "sztb-pill",
+              text: file ? `已绑文件：${file.name}` : "未绑课程文件",
+              data: { tone: file ? "accent" : "neutral" }
+            })
+          );
+          if (text2) {
+            refSummary.appendChild(
+              el("span", { class: "sztb-pill", text: `课程文字 ${text2.length} 字`, data: { tone: "accent" } })
+            );
+          }
+        } else {
+          refSummary.hidden = true;
+        }
+        configStatus.dataset["kind"] = usable2 ? "ok" : "error";
+        configStatus.textContent = usable2 ? "" : INVALID_MODEL_CONFIG_MESSAGE;
+      }
+      profileSelect.addEventListener("change", () => {
+        if (aiProfileEditorDirty()) {
+          profileSelect.value = activeAiProfile().id;
+          configStatus.dataset["kind"] = "error";
+          configStatus.textContent = "请先到【全局设置】保存或取消当前模型配置修改。";
+          return;
+        }
+        try {
+          selectAiProfile(profileSelect.value);
+          syncAiProfileViews();
+          refreshProfiles();
+          if (aiConfig() === null) revealInvalidModelConfig(ctx.host);
+        } catch {
+          profileSelect.value = activeAiProfile().id;
+          configStatus.dataset["kind"] = "error";
+          configStatus.textContent = "无法切换模型配置，请检查脚本管理器的存储设置。";
+        }
+      });
+      function start(mode) {
+        const tid = quizTidOnPage();
+        if (tid === null) {
+          status.textContent = "请先打开一个测验。";
+          return;
+        }
+        if (mode !== "draft" && aiProfileEditorDirty()) {
+          status.textContent = "请先到【全局设置】保存或取消当前模型配置修改。";
+          return;
+        }
+        if (mode !== "draft" && aiConfig() === null) {
+          status.textContent = INVALID_MODEL_CONFIG_MESSAGE;
+          revealInvalidModelConfig(ctx.host);
+          return;
+        }
+        if (mode !== "draft" && preExamNoticeOpen()) {
+          status.textContent = "请先在页面上填写【考前说明】并点击【开始考试】，再回来点【开始作答】。";
+          return;
+        }
+        if (mode !== "draft" && isStandaloneQuizPage()) ctx.host.activateTab("uooc:monitor");
+        void runQuizAnswer(tid, ctx.host, void 0, mode);
+      }
+      const runBadge = el("span", { class: "sztb-pill", text: "待命" });
+      const runBtn = button3("开始作答", () => start(), "primary");
+      const restoreBtn = button3("恢复草稿", () => start("draft"));
+      const stopBtn = button3("停止 AI", stopQuizAnswer, "danger");
+      const reviewBtn = button3("答题审核 →", () => ctx.host.activateTab("uooc:monitor"), "soft");
+      const quizCard = el(
+        "section",
+        { class: "sztb-card" },
+        el("div", { class: "sztb-card-head" }, el("span", { class: "sztb-card-title", text: "当前测验" }), runBadge),
+        hint3("回填后请在「答题审核」核对答案，提交前需要你手动确认。"),
+        el("div", { class: "sztb-toolbar" }, runBtn, restoreBtn, stopBtn, reviewBtn),
+        progressWrap,
+        status
+      );
+      const soundCard = el("section", { class: "sztb-card" });
+      soundCard.appendChild(renderSiteSettings(SITE_ID, null, ctx, { onlyGroups: [GROUP.AI] }));
+      root.append(quizCard, configSection, soundCard);
+      mountRunnerSettings(root);
+      const offViews = subscribeAiProfileViews(() => {
+        if (!disposed) refreshProfiles();
+      });
+      const sync = () => {
+        const running2 = isQuizRunning();
+        runBtn.disabled = running2;
+        restoreBtn.disabled = running2;
+        stopBtn.disabled = !running2;
+        const quiz2 = monitorState().quiz;
+        if (quiz2 === null) {
+          progressWrap.hidden = true;
+          runBadge.textContent = running2 ? "准备中" : "待命";
+          runBadge.dataset["tone"] = running2 ? "accent" : "neutral";
+          status.textContent = running2 ? "正在等待试卷加载并读取题目…" : "请在测验页面启动 AI 作答。";
+        } else {
+          const pct = quiz2.total <= 0 ? 0 : Math.round(quiz2.done / quiz2.total * 100);
+          progressWrap.hidden = false;
+          progressFill.style.width = `${pct}%`;
+          runBadge.textContent = QUIZ_PHASE_TEXT[quiz2.phase];
+          runBadge.dataset["tone"] = running2 ? "ok" : quiz2.phase === "error" ? "error" : "accent";
+          status.textContent = `已处理 ${quiz2.done}/${quiz2.total} 题（${pct}%）${quiz2.message ? ` · ${quiz2.message}` : ""}`;
+        }
+      };
+      refreshProfiles();
+      sync();
+      const offRun = subscribeQuizRun(sync);
+      const offProgress = subscribeMonitor(sync);
+      window.addEventListener("hashchange", refreshProfiles);
+      return () => {
+        disposed = true;
+        offViews();
+        offRun();
+        offProgress();
+        window.removeEventListener("hashchange", refreshProfiles);
+      };
+    }
+  };
+
   // src/sites/uooc/tabs/autoplay.ts
+  var KIND_MARK = {
+    info: "·",
+    success: "✔",
+    warn: "!",
+    error: "✘"
+  };
+  function fmtClock(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return "00:00";
+    const total = Math.floor(seconds);
+    const m = Math.floor(total / 60);
+    const s = total % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+  function fmtSec(ms) {
+    const sec = ms / 1e3;
+    return `${Number.isInteger(sec) ? sec : sec.toFixed(1)}s`;
+  }
+  function courseTree(rows, currentId) {
+    const box = el("div", { class: "sztb-tree" });
+    for (const row of rows) {
+      const mark = row.done === null ? "　" : row.done ? "✅" : "⬜";
+      const type = row.typeName === "" ? "" : `[${row.typeName}] `;
+      const line = el("div", {
+        class: "sztb-tree-row",
+        attrs: { "data-depth": String(row.depth), "data-current": String(isCurrentRow(row, currentId)) }
+      });
+      if (row.depth > 0) line.style.paddingLeft = `${4 + row.depth * 14}px`;
+      line.appendChild(el("span", { class: "sztb-tree-mark", text: mark }));
+      line.appendChild(el("span", { text: `${type}${row.label}` }));
+      box.appendChild(line);
+    }
+    return box;
+  }
+  function findActiveVideo() {
+    const direct = document.querySelector("video");
+    if (direct) return direct;
+    for (const frame of document.querySelectorAll("iframe")) {
+      try {
+        const inner = frame.contentDocument?.querySelector("video");
+        if (inner) return inner;
+      } catch {
+      }
+    }
+    return null;
+  }
   var UOOC_AUTOPLAY_TAB = {
     id: `${SITE_ID}:autoplay`,
-    title: "接管",
+    title: "学习",
     order: 200,
     mount(root, ctx) {
+      const runBadge = el("span", { class: "sztb-pill", text: "空闲" });
       const startBtn = el("button", {
         class: "sztb-btn",
         text: "开始接管",
@@ -8843,350 +10022,570 @@ ${detail}
         }
         takeoverStart(ctx.host);
       });
-      stopBtn.addEventListener("click", () => {
-        takeoverStop();
-      });
+      stopBtn.addEventListener("click", () => takeoverStop());
       const statusLine = el("div", { class: "sztb-field-desc", attrs: { role: "status" } });
-      const sync = () => {
+      const progressWrap = el("div", { class: "sztb-field", attrs: { hidden: true } });
+      const progressLabel = el("div", { class: "sztb-field-desc" });
+      const progressFill = el("div", { class: "sztb-bar-fill" });
+      progressWrap.append(progressLabel, el("div", { class: "sztb-bar" }, progressFill));
+      const controlCard = el(
+        "section",
+        { class: "sztb-card" },
+        el("div", { class: "sztb-card-head" }, el("span", { class: "sztb-card-title", text: "课程接管" }), runBadge),
+        statusLine,
+        progressWrap,
+        el("div", { class: "sztb-toolbar" }, startBtn, stopBtn)
+      );
+      const videoBadge = el("span", { class: "sztb-pill", text: "未检测" });
+      const videoMeta = el("div", { class: "sztb-field-desc", text: "当前页面未检测到视频播放器。" });
+      const playToggleBtn = el("button", {
+        class: "sztb-btn",
+        text: "播放",
+        attrs: { type: "button", "data-size": "sm", disabled: true }
+      });
+      const muteToggleBtn = el("button", {
+        class: "sztb-btn",
+        text: "静音",
+        attrs: { type: "button", "data-size": "sm", disabled: true }
+      });
+      playToggleBtn.addEventListener("click", () => {
+        const video = findActiveVideo();
+        if (!video) return;
+        if (video.paused) void video.play().catch(() => void 0);
+        else video.pause();
+        syncVideo();
+      });
+      muteToggleBtn.addEventListener("click", () => {
+        const video = findActiveVideo();
+        if (!video) return;
+        video.muted = !video.muted;
+        syncVideo();
+      });
+      const videoCard = el(
+        "section",
+        { class: "sztb-card" },
+        el("div", { class: "sztb-card-head" }, el("span", { class: "sztb-card-title", text: "当前视频" }), videoBadge),
+        videoMeta,
+        el("div", { class: "sztb-toolbar" }, playToggleBtn, muteToggleBtn)
+      );
+      const playerCard = el("section", { class: "sztb-card" });
+      playerCard.appendChild(el("div", { class: "sztb-card-title", text: "播放器与弹题" }));
+      playerCard.appendChild(renderSiteSettings(SITE_ID, null, ctx, { onlyGroups: [GROUP.VIDEO] }));
+      const waitMeta = el("span", { class: "sztb-summary-meta" });
+      const waitBody = el("div", { class: "sztb-card-details-body" });
+      waitBody.appendChild(renderSiteSettings(SITE_ID, null, ctx, { onlyGroups: [GROUP.TAKEOVER, GROUP.WAIT] }));
+      const waitDetails = el(
+        "details",
+        { class: "sztb-card-details" },
+        el("summary", {}, el("span", { text: "接管策略与等待" }), waitMeta),
+        waitBody
+      );
+      const syncWaitMeta = () => {
+        const text2 = `跳转 ${fmtSec(waitBeforeMs())} / 停留 ${fmtSec(holdAfterMs())} / 超时 ${fmtSec(waitTimeoutMs())}`;
+        if (waitMeta.textContent !== text2) waitMeta.textContent = text2;
+      };
+      const traceMeta = el("span", { class: "sztb-summary-meta", text: "暂无记录" });
+      const treeBox = el("div", { class: "sztb-field" });
+      const noticeBox = el("div", { class: "sztb-field" });
+      const traceDetails = el(
+        "details",
+        { class: "sztb-card-details" },
+        el("summary", {}, el("span", { text: "任务目录与提示流" }), traceMeta),
+        el("div", { class: "sztb-card-details-body" }, treeBox, noticeBox)
+      );
+      root.append(controlCard, videoCard, playerCard, waitDetails, traceDetails);
+      let lastCourse;
+      let lastNotice;
+      let openedOnce = false;
+      const syncTakeover = () => {
         const s = takeoverStatus();
         const standalone = isStandaloneQuizPage();
-        startBtn.textContent = standalone ? "前往 AI 作答" : "开始接管";
-        statusLine.textContent = standalone ? "当前是独立作业或试卷页。打开「AI 作答」，点击「开始作答」。课程连播请返回学习页。" : s.text;
+        startBtn.textContent = standalone ? "前往 AI 答题" : "开始接管";
+        statusLine.textContent = standalone ? "当前是独立作业或试卷页。请切换到「AI 答题」点击开始作答；课程连播需返回学习页。" : s.text;
+        runBadge.textContent = s.running ? "运行中" : standalone ? "独立试卷" : "空闲";
+        runBadge.dataset["tone"] = s.running ? "ok" : standalone ? "accent" : "neutral";
         startBtn.disabled = s.running;
         stopBtn.disabled = !s.running;
+        if (s.running && !openedOnce) {
+          traceDetails.open = true;
+          openedOnce = true;
+        }
       };
-      sync();
-      const off = subscribeTakeover(sync);
-      window.addEventListener("popstate", sync);
-      window.addEventListener("hashchange", sync);
-      root.appendChild(el("div", { class: "sztb-toolbar" }, startBtn, stopBtn));
-      root.appendChild(statusLine);
+      const syncCourseAndNotices = () => {
+        const course = monitorState().course;
+        if (course !== lastCourse) {
+          lastCourse = course;
+          treeBox.replaceChildren();
+          if (course === null) {
+            progressWrap.hidden = true;
+            treeBox.appendChild(el("div", { class: "sztb-field-desc", text: "接管开始后将在此显示章节进度与任务树。" }));
+          } else {
+            const pct = course.total <= 0 ? 0 : Math.round(course.index / course.total * 100);
+            progressWrap.hidden = false;
+            progressLabel.textContent = `${course.label}（${course.index}/${course.total} · ${pct}%）`;
+            progressFill.style.width = `${pct}%`;
+            if (course.rows !== void 0 && course.rows.length > 0) {
+              treeBox.appendChild(el("div", { class: "sztb-group-title", text: "任务目录" }));
+              treeBox.appendChild(courseTree(course.rows, course.currentId ?? null));
+            }
+          }
+        }
+        const items = noticeList();
+        if (items !== lastNotice) {
+          lastNotice = items;
+          noticeBox.replaceChildren();
+          noticeBox.appendChild(el("div", { class: "sztb-group-title", text: `提示历史（${items.length}）` }));
+          if (items.length === 0) {
+            noticeBox.appendChild(el("div", { class: "sztb-field-desc", text: "暂无提示记录。" }));
+          } else {
+            const list2 = el("div", { class: "sztb-notices" });
+            for (let i = items.length - 1; i >= 0; i -= 1) {
+              const n = items[i];
+              const row = el("div", { class: "sztb-notice-row", data: { kind: n.kind } });
+              row.append(
+                el("span", { class: "sztb-notice-time", text: clockText(n.at) }),
+                el("span", { class: "sztb-notice-kind", text: KIND_MARK[n.kind] }),
+                el("span", { class: "sztb-notice-text", text: n.count > 1 ? `${n.text}（×${n.count}）` : n.text })
+              );
+              list2.appendChild(row);
+            }
+            noticeBox.appendChild(list2);
+            if (!openedOnce && items.length > 0) {
+              traceDetails.open = true;
+              openedOnce = true;
+            }
+          }
+        }
+        const courseText = course ? `${course.index}/${course.total}` : "未开始";
+        const meta = `进度 ${courseText} · ${items.length} 条提示`;
+        if (traceMeta.textContent !== meta) traceMeta.textContent = meta;
+      };
+      const syncVideo = () => {
+        const video = findActiveVideo();
+        if (!video) {
+          videoBadge.textContent = "未检测";
+          videoBadge.dataset["tone"] = "neutral";
+          videoMeta.textContent = "当前页面未检测到视频播放器。";
+          playToggleBtn.disabled = true;
+          muteToggleBtn.disabled = true;
+          return;
+        }
+        playToggleBtn.disabled = false;
+        muteToggleBtn.disabled = false;
+        const playing = !video.paused && !video.ended;
+        videoBadge.textContent = video.ended ? "已播完" : playing ? "播放中" : "已暂停";
+        videoBadge.dataset["tone"] = playing ? "ok" : video.ended ? "accent" : "warn";
+        const duration = Number.isFinite(video.duration) && video.duration > 0 ? fmtClock(video.duration) : "--:--";
+        videoMeta.textContent = `${fmtClock(video.currentTime)} / ${duration} · ${video.playbackRate.toFixed(1)}× · ${video.muted ? "已静音" : "有声"}`;
+        playToggleBtn.textContent = playing ? "暂停" : "播放";
+        muteToggleBtn.textContent = video.muted ? "取消静音" : "静音";
+      };
+      syncTakeover();
+      syncCourseAndNotices();
+      syncWaitMeta();
+      syncVideo();
+      let frame = null;
+      const scheduleSync = () => {
+        if (frame !== null) return;
+        frame = window.requestAnimationFrame(() => {
+          frame = null;
+          syncTakeover();
+          syncCourseAndNotices();
+        });
+      };
+      const offTakeover = subscribeTakeover(scheduleSync);
+      const offMonitor = subscribeMonitor(scheduleSync);
+      const offNotice = subscribeNotice(scheduleSync);
+      const timer3 = window.setInterval(() => {
+        if (document.hidden || root.dataset["active"] !== "true") return;
+        syncVideo();
+        syncWaitMeta();
+      }, 1500);
+      window.addEventListener("popstate", scheduleSync);
+      window.addEventListener("hashchange", scheduleSync);
       return () => {
-        off();
-        window.removeEventListener("popstate", sync);
-        window.removeEventListener("hashchange", sync);
+        offTakeover();
+        offMonitor();
+        offNotice();
+        if (frame !== null) window.cancelAnimationFrame(frame);
+        window.clearInterval(timer3);
+        window.removeEventListener("popstate", scheduleSync);
+        window.removeEventListener("hashchange", scheduleSync);
       };
     }
   };
 
   // src/sites/uooc/tabs/monitor.ts
-  var log16 = scoped("uooc/monitor-tab");
-  var KIND_MARK = {
-    info: "·",
-    success: "✔",
-    warn: "!",
-    error: "✘"
-  };
-  function bar(done, total) {
-    const pct = total <= 0 ? 0 : Math.round(done / total * 100);
-    const fill = el("div", { class: "sztb-bar-fill" });
-    fill.style.width = `${pct}%`;
-    return el(
-      "div",
-      { class: "sztb-field" },
-      el("div", { class: "sztb-field-desc", text: `${done} / ${total}（${pct}%）` }),
-      el("div", { class: "sztb-bar" }, fill)
-    );
-  }
-  function courseTree(rows, currentId) {
-    const box = el("div", { class: "sztb-tree" });
-    for (const row3 of rows) {
-      const mark = row3.done === null ? "　" : row3.done ? "✅" : "⬜";
-      const type = row3.typeName === "" ? "" : `[${row3.typeName}] `;
-      const line = el("div", {
-        class: "sztb-tree-row",
-        attrs: { "data-depth": String(row3.depth), "data-current": String(isCurrentRow(row3, currentId)) }
-      });
-      if (row3.depth > 0) line.style.paddingLeft = `${4 + row3.depth * 14}px`;
-      line.appendChild(el("span", { class: "sztb-tree-mark", text: mark }));
-      line.appendChild(el("span", { text: `${type}${row3.label}` }));
-      box.appendChild(line);
+  function formatReviewMarkdown(quiz2, entries2) {
+    const lines = [
+      `# UOOC 测验答题汇总（tid: ${quiz2.tid}）`,
+      "",
+      `- 状态：${QUIZ_PHASE_TEXT[quiz2.phase]}（${quiz2.done}/${quiz2.total}）`
+    ];
+    if (quiz2.courseLabel) lines.push(`- 所属课程：${quiz2.courseLabel}`);
+    lines.push("");
+    for (const q of quiz2.questions) {
+      const entry = entries2?.get(q.qid);
+      const ans = q.answer || entry?.suggestion || "（无）";
+      const flag = q.incomplete ? " · 未填完整" : "";
+      lines.push(`### 第 ${q.no} 题（${q.typeText || "题目"}）· ${QUESTION_STATUS_TEXT[q.status]}${flag}`);
+      lines.push(`- **答案**：${ans}`);
+      if (entry?.suggestion && entry.suggestion !== q.answer) {
+        lines.push(`- **AI 建议**：${entry.suggestion}`);
+      }
+      if (q.explanation) lines.push(`- **说明**：${q.explanation}`);
+      if (q.note) lines.push(`- **备注**：${q.note}`);
+      lines.push("");
     }
-    return box;
+    return lines.join("\n").trim();
   }
   var REVIEW_CSS = `
-.sztb-review { display: grid; gap: 8px; container-type: inline-size; }
+.sztb-review { display: flex; flex-direction: column; gap: 9px; container-type: inline-size; }
 .sztb-review-actions { display: flex; flex-wrap: wrap; gap: 5px; }
-.sztb-review-row { border: 1px solid var(--sztb-border); border-radius: 6px; padding: 7px 9px; }
-.sztb-review-row summary { cursor: pointer; overflow-wrap: anywhere; }
-.sztb-review-row p { margin: 4px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .sztb-review-list { display: grid; gap: 6px; }
-.sztb-review-status { font-size: .92em; color: var(--sztb-text); white-space: pre-line; }
-@container (min-width: 530px) { .sztb-review-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+@container (min-width: 560px) { .sztb-review-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+.sztb-review-row {
+  border: 1px solid var(--sztb-border);
+  border-left: 3px solid var(--sztb-border-strong);
+  border-radius: 8px;
+  background: var(--sztb-surface);
+  overflow: hidden;
+}
+.sztb-review-row[data-status="answered"] { border-left-color: var(--sztb-ok); }
+.sztb-review-row[data-status="review"] { border-left-color: var(--sztb-warn); }
+.sztb-review-row[data-status="failed"] { border-left-color: var(--sztb-danger); }
+.sztb-review-row[data-status="pending"] { border-left-color: var(--sztb-accent); }
+.sztb-review-row[data-incomplete="true"] { border-left-color: var(--sztb-danger); }
+.sztb-review-row > summary {
+  cursor: pointer;
+  padding: 7px 9px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: calc(12px * var(--sztb-font-scale, 1));
+  list-style: none;
+  user-select: none;
+}
+.sztb-review-row > summary::-webkit-details-marker { display: none; }
+.sztb-review-row > summary:hover { background: var(--sztb-bg-alt); }
+.sztb-review-no { font-weight: 600; font-variant-numeric: tabular-nums; }
+.sztb-review-preview {
+  flex: 1 1 100%;
+  color: var(--sztb-text-dim);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sztb-review-detail {
+  padding: 7px 9px 9px;
+  border-top: 1px solid var(--sztb-border);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.sztb-review-body { margin: 0; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--sztb-text); }
+.sztb-review-sources { margin: 0; padding-left: 16px; font-size: 11.5px; }
+.sztb-review-sources a { color: var(--sztb-accent); text-decoration: none; }
+.sztb-review-sources a:hover { text-decoration: underline; }
+.sztb-review-status { font-size: 12px; color: var(--sztb-text-dim); white-space: pre-line; line-height: 1.5; }
 `;
-  function mountReview(root, ctx) {
-    const summary = el("div", { class: "sztb-review-status", attrs: { role: "status" } });
-    const feedback = el("div", { class: "sztb-review-status", attrs: { role: "status" } });
-    const list2 = el("div", { class: "sztb-review-list" });
-    const progress = el("progress", {
-      attrs: { value: 0, max: 1, "aria-label": "试卷处理进度" },
-      style: { width: "100%" }
-    });
-    const filter = el(
-      "select",
-      { class: "sztb-input", attrs: { "aria-label": "筛选题目" } },
-      el("option", { text: "全部题目", attrs: { value: "all" } }),
-      el("option", { text: "需处理的题目", attrs: { value: "attention" } })
-    );
-    let busy = false;
-    let disposed = false;
-    let startedAt = 0;
-    let timer3;
-    const action = (text2, run, danger = false) => el("button", {
-      class: "sztb-btn",
-      text: text2,
-      attrs: { type: "button", "data-variant": danger ? "danger" : void 0 },
-      on: { click: () => {
-        if (busy || disposed) return;
-        busy = true;
-        feedback.textContent = "";
-        draw();
-        void Promise.resolve().then(run).then((message) => {
-          if (!disposed && message !== void 0) feedback.textContent = message;
-        }).catch((err) => {
-          if (!disposed) feedback.textContent = err instanceof Error ? err.message : String(err);
-        }).finally(() => {
-          busy = false;
-          if (!disposed) draw();
-        });
-      } }
-    });
-    const runReview = async (intent) => {
-      const tid2 = quizTidOnPage();
-      if (tid2 === null) return "请先打开一张试卷";
-      await runQuizAnswer(tid2, ctx.host, void 0, intent);
-    };
-    const retry = action("仅重试失败题", async () => {
-      const failed = monitorState().quiz?.questions.filter((q) => q.status === "failed") ?? [];
-      if (failed.length === 0) return "没有失败题";
-      const entries2 = currentReview()?.entries;
-      const ids = [];
-      let reapplied = 0;
-      for (const q of failed) {
-        if (entries2?.get(q.qid)?.suggestion === void 0) ids.push(q.qid);
-        else if (await applyReviewedAnswer(q.qid, ctx.host)) reapplied += 1;
-      }
-      if (ids.length > 0) return runReview({ ids });
-      return reapplied > 0 ? `已重新回填 ${reapplied} 道题` : "已有建议未能回填，请定位原题检查";
-    });
-    const save = action("保存草稿", async () => {
-      const review2 = currentReview();
-      if (review2 === null) return "请先生成答案";
-      const count = await saveReviewDraft(review2);
-      return count > 0 ? `已将 ${count} 道题的建议保存到本机` : "没有可保存的建议";
-    });
-    const restore = action("恢复草稿", () => runReview("draft"));
-    const undo = action("撤销本次回填", () => {
-      const count = undoReviewedAnswers();
-      return count > 0 ? `已恢复 ${count} 道题的原答案` : "没有可撤销的回填，或页面答案已被修改";
-    });
-    const submit = action("提交当前答案", () => runReview("submit"), true);
-    root.append(
-      el("h3", { class: "sztb-group-title", text: "AI 答案审核" }),
-      summary,
-      progress,
-      el("div", { class: "sztb-review-actions" }, retry, save, restore, undo, submit),
-      feedback,
-      filter,
-      list2
-    );
-    function createRow(qid) {
-      const title = el("summary");
-      const body = el("p");
-      const sources = el("ul", { attrs: { hidden: true } });
-      const locate = action("定位原题", () => {
-        if (!locateReviewQuestion(qid)) return "当前页面找不到该题";
-      });
-      const generate = action("重新生成", () => runReview({ ids: [qid] }));
-      const apply2 = action("应用建议", async () => await applyReviewedAnswer(qid, ctx.host) ? "已将建议写入页面" : "未应用，页面答案可能已变动");
-      const approve = action("标记已核对", () => markReviewedAnswer(qid) ? "已标记" : "请先在页面上完整填写该题");
-      const undoOne = action("撤销回填", () => undoReviewedAnswers(qid) > 0 ? "已恢复原答案" : "页面答案已变动，无法撤销");
-      const node = el(
-        "details",
-        { class: "sztb-review-row" },
-        title,
-        body,
-        sources,
-        el("div", { class: "sztb-review-actions" }, locate, generate, apply2, approve, undoOne)
-      );
-      return {
-        node,
-        title,
-        body,
-        sources,
-        locate,
-        generate,
-        apply: apply2,
-        approve,
-        undoOne,
-        citations: void 0
-      };
-    }
-    const rows = /* @__PURE__ */ new Map();
-    let tid = "";
-    let countedQuestions;
-    const counts = { answered: 0, review: 0, failed: 0, unsupported: 0, pending: 0, skipped: 0 };
-    function draw(summaryOnly = false) {
-      const quiz2 = monitorState().quiz;
-      const review2 = currentReview();
-      const running2 = isQuizRunning();
-      const disabled = running2 || busy;
-      if (running2 && timer3 === void 0) {
-        startedAt = Date.now();
-        timer3 = window.setInterval(() => draw(true), 1e3);
-      } else if (!running2 && timer3 !== void 0) {
-        window.clearInterval(timer3);
-        timer3 = void 0;
-        startedAt = 0;
-      }
-      if ((quiz2?.tid ?? "") !== tid) {
-        tid = quiz2?.tid ?? "";
-        rows.clear();
-        list2.replaceChildren();
-      }
-      const questions = quiz2?.questions ?? [];
-      if (countedQuestions !== questions) {
-        countedQuestions = questions;
-        counts.answered = counts.review = counts.failed = counts.unsupported = counts.pending = counts.skipped = 0;
-        for (const q of questions) counts[q.status] += 1;
-      }
-      const execution = quiz2?.execution;
-      const executionText = execution === void 0 ? "" : ` · 请求 ${execution.requests}${execution.budget > 0 ? `/${execution.budget}` : ""}` + (execution.usageResponses > 0 ? ` · ${execution.totalTokens} token（${execution.usageResponses} 次有统计）` : "") + (execution.searches || execution.fetches ? ` · 搜索 ${execution.searches} 次 · 抓取 ${execution.fetches} 次` : "");
-      const activity = execution?.phase === "requesting" ? " · 请求模型" : execution?.phase === "retrying" ? " · 等待重试" : execution?.phase === "parsing" ? " · 解析答案" : execution?.phase === "cache" ? " · 命中缓存" : "";
-      const text2 = quiz2 === null ? "打开测验后开始作答，或恢复本机草稿。" : `${QUIZ_PHASE_TEXT[quiz2.phase]} · ${quiz2.done}/${quiz2.total} 已处理${executionText}${running2 ? activity : ""}` + (quiz2.courseLabel ? `
-所属课程：${quiz2.courseLabel}` : "") + (quiz2.hasCourseContext || quiz2.referenceFileName ? `
-课程资料：${[quiz2.hasCourseContext ? "文字资料" : "", quiz2.referenceFileName].filter(Boolean).join("、")}` : "") + (startedAt ? ` · 已运行 ${Math.floor((Date.now() - startedAt) / 1e3)} 秒` : "") + `
-回填/核对 ${counts.answered} · 待核对 ${counts.review} · 失败 ${counts.failed} · 不支持 ${counts.unsupported}` + (quiz2.message ? `
-${quiz2.message}` : "");
-      if (summary.textContent !== text2) summary.textContent = text2;
-      if (summaryOnly) return;
-      progress.max = quiz2?.total || 1;
-      progress.value = quiz2?.done ?? 0;
-      const entries2 = review2?.entries;
-      retry.disabled = disabled || entries2 === void 0 || counts.failed === 0;
-      restore.disabled = disabled;
-      save.disabled = disabled || entries2 === void 0 || ![...entries2.values()].some((entry) => entry.suggestion !== void 0);
-      undo.disabled = disabled || entries2 === void 0 || ![...entries2.values()].some((entry) => entry.applied !== void 0);
-      submit.disabled = disabled || entries2 === void 0 || entries2.size === 0;
-      const activeIds = new Set(questions.map((q) => q.qid));
-      for (const [id, row3] of rows) {
-        if (!activeIds.has(id)) {
-          row3.node.remove();
-          rows.delete(id);
-        }
-      }
-      for (const q of questions) {
-        let row3 = rows.get(q.qid);
-        if (row3 === void 0) {
-          row3 = createRow(q.qid);
-          rows.set(q.qid, row3);
-          list2.appendChild(row3.node);
-        }
-        const entry = entries2?.get(q.qid);
-        row3.node.hidden = filter.value === "attention" && !q.incomplete && q.status !== "review" && q.status !== "failed";
-        const title = `第 ${q.no} 题 · ${q.typeText || "题目"} · ${QUESTION_STATUS_TEXT[q.status]}` + (q.incomplete ? " · 未填完整" : "");
-        if (row3.title.textContent !== title) row3.title.textContent = title;
-        const details = [
-          q.answer ? `答案 ${q.answer}` : "",
-          entry?.suggestion && entry.suggestion !== q.answer ? `AI 建议 ${entry.suggestion}` : "",
-          q.samples.length > 0 ? `采样 ${q.samples.map((value) => value ?? "无有效答案").join(" / ")}` : "",
-          q.cached ? "来自缓存" : "",
-          q.explanation ?? "",
-          q.note
-        ].filter(Boolean).join("\n");
-        if (row3.body.textContent !== details) row3.body.textContent = details;
-        if (row3.citations !== q.citations) {
-          row3.citations = q.citations;
-          const citations = q.citations ?? [];
-          row3.sources.hidden = citations.length === 0;
-          row3.sources.replaceChildren(...citations.map(({ url, title: title2 }) => el(
-            "li",
-            {},
-            el("a", { text: title2 || url, attrs: { href: url, target: "_blank", rel: "noopener noreferrer" } })
-          )));
-        }
-        row3.locate.disabled = entry === void 0;
-        row3.generate.disabled = disabled || entry === void 0 || !isAnswerable(entry.question.kind);
-        row3.apply.disabled = disabled || entry?.suggestion === void 0;
-        row3.approve.disabled = disabled || entry === void 0;
-        row3.undoOne.disabled = disabled || entry?.applied === void 0;
-      }
-    }
-    filter.addEventListener("change", () => draw());
-    return { draw, dispose: () => {
-      disposed = true;
-      window.clearInterval(timer3);
-    } };
+  function statusTone(status, incomplete) {
+    if (incomplete || status === "failed") return "error";
+    if (status === "review") return "warn";
+    if (status === "answered") return "ok";
+    if (status === "pending") return "accent";
+    return "neutral";
   }
-  function fillStatus(box) {
-    box.appendChild(el("div", { class: "sztb-group-title", text: "接管状态" }));
-    box.appendChild(el("div", { class: "sztb-status-line", text: takeoverStatus().text }));
-    const items = noticeList();
-    if (items.length === 0) {
-      box.appendChild(el("div", { class: "sztb-field-desc", text: "还没有任何提示" }));
-      return;
-    }
-    const list2 = el("div", { class: "sztb-notices" });
-    for (let i = items.length - 1; i >= 0; i -= 1) {
-      const n = items[i];
-      const row3 = el("div", { class: "sztb-notice-row", data: { kind: n.kind } });
-      row3.appendChild(el("span", { class: "sztb-notice-time", text: clockText(n.at) }));
-      row3.appendChild(el("span", { class: "sztb-notice-kind", text: KIND_MARK[n.kind] }));
-      row3.appendChild(
-        el("span", {
-          class: "sztb-notice-text",
-          text: n.count > 1 ? `${n.text}（×${n.count}）` : n.text
-        })
-      );
-      list2.appendChild(row3);
-    }
-    box.appendChild(list2);
+  function previewText(q, suggestion) {
+    const ans = q.answer || suggestion || "";
+    if (!ans) return q.note || "尚无答案";
+    const clean = ans.replace(/\s+/g, " ").trim();
+    const prefix = q.answer ? "" : "建议：";
+    return clean.length > 64 ? `${prefix}${clean.slice(0, 64)}…` : `${prefix}${clean}`;
   }
   var UOOC_MONITOR_TAB = {
     id: `${SITE_ID}:monitor`,
-    title: "监视",
+    title: "答题审核",
     order: 220,
     css: REVIEW_CSS,
     mount(root, ctx) {
-      const statusBox = el("div", { class: "sztb-field" });
-      root.appendChild(statusBox);
-      const box = el("div", { class: "sztb-field" });
-      root.appendChild(box);
-      const reviewBox = el("div", { class: "sztb-review" });
-      root.appendChild(reviewBox);
-      const review2 = mountReview(reviewBox, ctx);
-      const offs = [];
-      let courseState;
-      let lastNotice;
-      let lastTakeover = "";
-      const draw = () => {
-        const s = monitorState();
-        review2.draw();
-        const notices = noticeList();
-        const takeover = takeoverStatus().text;
-        if (lastNotice !== notices || lastTakeover !== takeover) {
-          lastNotice = notices;
-          lastTakeover = takeover;
-          statusBox.replaceChildren();
-          fillStatus(statusBox);
-        }
-        const course = s.course;
-        if (course === courseState) return;
-        courseState = course;
-        box.replaceChildren();
-        if (course === null) {
-          box.appendChild(el("div", { class: "sztb-group-title", text: "课程进度" }));
-          box.appendChild(el("div", { class: "sztb-field-desc", text: "接管还没开始（在【接管】页点【开始接管】）" }));
-        } else {
-          box.appendChild(el("div", { class: "sztb-group-title", text: "课程进度" }));
-          box.appendChild(el("div", { class: "sztb-field-desc", text: course.label }));
-          box.appendChild(bar(course.index, course.total));
-          const rows = course.rows;
-          if (rows !== void 0 && rows.length > 0) {
-            box.appendChild(courseTree(rows, course.currentId ?? null));
+      const summary = el("div", { class: "sztb-review-status", attrs: { role: "status" } });
+      const feedback = el("div", { class: "sztb-review-status", attrs: { role: "status" } });
+      const progressFill = el("div", { class: "sztb-bar-fill" });
+      const progressBar = el("div", { class: "sztb-bar", attrs: { role: "progressbar", "aria-label": "试卷处理进度" } }, progressFill);
+      const phasePill = el("span", { class: "sztb-pill", text: "待命" });
+      const list2 = el("div", { class: "sztb-review-list" });
+      const emptyBox = el("div", { class: "sztb-empty", text: "打开测验并点击「AI 答题 → 开始作答」后，这里会实时列出逐题结果。" });
+      let activeFilter = "all";
+      const filterButtons = /* @__PURE__ */ new Map();
+      const filterBar = el("div", { class: "sztb-kpi-row", attrs: { role: "group", "aria-label": "按状态筛选题目" } });
+      const FILTER_DEFS = [
+        ["all", "全部"],
+        ["attention", "需处理"],
+        ["answered", "已回填"],
+        ["review", "待核对"],
+        ["failed", "失败"],
+        ["unsupported", "不支持"]
+      ];
+      for (const [mode, label] of FILTER_DEFS) {
+        const btn = el("button", {
+          class: "sztb-pill",
+          text: `${label} 0`,
+          attrs: { type: "button", "aria-pressed": String(mode === activeFilter) },
+          on: {
+            click: () => {
+              activeFilter = mode;
+              for (const [m, b] of filterButtons) b.setAttribute("aria-pressed", String(m === mode));
+              draw();
+            }
+          }
+        });
+        filterButtons.set(mode, btn);
+        filterBar.appendChild(btn);
+      }
+      let busy = false;
+      let disposed = false;
+      let startedAt = 0;
+      let timer3;
+      const action = (text2, run, variant, size = "sm") => el("button", {
+        class: "sztb-btn",
+        text: text2,
+        attrs: {
+          type: "button",
+          ...variant ? { "data-variant": variant } : {},
+          ...size === "sm" ? { "data-size": "sm" } : {}
+        },
+        on: {
+          click: () => {
+            if (busy || disposed) return;
+            busy = true;
+            feedback.textContent = "";
+            draw();
+            void Promise.resolve().then(run).then((message) => {
+              if (!disposed && message !== void 0) feedback.textContent = message;
+            }).catch((err) => {
+              if (!disposed) feedback.textContent = err instanceof Error ? err.message : String(err);
+            }).finally(() => {
+              busy = false;
+              if (!disposed) draw();
+            });
           }
         }
+      });
+      const runReview = async (intent) => {
+        const tid2 = quizTidOnPage();
+        if (tid2 === null) return "请先打开一张试卷";
+        await runQuizAnswer(tid2, ctx.host, void 0, intent);
       };
+      const retry = action("重试失败题", async () => {
+        const failed = monitorState().quiz?.questions.filter((q) => q.status === "failed") ?? [];
+        if (failed.length === 0) return "没有失败题";
+        const entries2 = currentReview()?.entries;
+        const ids = [];
+        let reapplied = 0;
+        for (const q of failed) {
+          if (entries2?.get(q.qid)?.suggestion === void 0) ids.push(q.qid);
+          else if (await applyReviewedAnswer(q.qid, ctx.host)) reapplied += 1;
+        }
+        if (ids.length > 0) return runReview({ ids });
+        return reapplied > 0 ? `已重新回填 ${reapplied} 道题` : "已有建议未能回填，请定位原题检查";
+      });
+      const applyAll = action("应用全部建议", async () => {
+        const quiz2 = monitorState().quiz;
+        const entries2 = currentReview()?.entries;
+        if (!quiz2 || !entries2) return "暂无可应用的建议";
+        const candidates = quiz2.questions.filter((q) => q.status === "review" && entries2.get(q.qid)?.suggestion !== void 0);
+        if (candidates.length === 0) return "没有待核对且带建议的题目";
+        let appliedCount = 0;
+        for (const q of candidates) {
+          if (await applyReviewedAnswer(q.qid, ctx.host)) appliedCount += 1;
+        }
+        return appliedCount > 0 ? `已应用 ${appliedCount}/${candidates.length} 道题的建议` : "未能应用任何建议，请定位原题核对";
+      }, "soft");
+      const save = action("保存草稿", async () => {
+        const review2 = currentReview();
+        if (review2 === null) return "请先生成答案";
+        const count = await saveReviewDraft(review2);
+        return count > 0 ? `已将 ${count} 道题的建议保存到本机` : "没有可保存的建议";
+      });
+      const restore = action("恢复草稿", () => runReview("draft"));
+      const undo = action("撤销回填", () => {
+        const count = undoReviewedAnswers();
+        return count > 0 ? `已恢复 ${count} 道题的原答案` : "没有可撤销的回填，或页面答案已被修改";
+      });
+      const copyMd = action("复制 Markdown", async () => {
+        const quiz2 = monitorState().quiz;
+        if (!quiz2 || quiz2.questions.length === 0) return "当前没有可导出的题目";
+        const res = await copyText(formatReviewMarkdown(quiz2, currentReview()?.entries));
+        return res.ok ? "已复制 Markdown 答题汇总到剪贴板" : `复制失败：${res.detail}`;
+      });
+      const submit = action("提交当前答案", () => runReview("submit"), "danger", "md");
+      const headerCard = el(
+        "section",
+        { class: "sztb-card" },
+        el("div", { class: "sztb-card-head" }, el("span", { class: "sztb-card-title", text: "答题审核" }), phasePill),
+        summary,
+        progressBar,
+        filterBar,
+        el("div", { class: "sztb-review-actions" }, retry, applyAll, save, restore, undo, copyMd, submit),
+        feedback
+      );
+      const wrap = el("div", { class: "sztb-review" }, headerCard, emptyBox, list2);
+      root.appendChild(wrap);
+      function createRow(qid) {
+        const noEl = el("span", { class: "sztb-review-no" });
+        const typePill = el("span", { class: "sztb-pill" });
+        const statusPill = el("span", { class: "sztb-pill" });
+        const previewEl = el("span", { class: "sztb-review-preview" });
+        const title = el("summary", {}, noEl, typePill, statusPill, previewEl);
+        const body = el("p", { class: "sztb-review-body" });
+        const sources = el("ul", { class: "sztb-review-sources", attrs: { hidden: true } });
+        const locate = action("定位原题", () => {
+          if (!locateReviewQuestion(qid)) return "当前页面找不到该题";
+        });
+        const generate = action("重新生成", () => runReview({ ids: [qid] }));
+        const apply2 = action("应用建议", async () => await applyReviewedAnswer(qid, ctx.host) ? "已将建议写入页面" : "未应用，页面答案可能已变动", "soft");
+        const approve = action("标记已核对", () => markReviewedAnswer(qid) ? "已标记" : "请先在页面上完整填写该题");
+        const undoOne = action("撤销", () => undoReviewedAnswers(qid) > 0 ? "已恢复原答案" : "页面答案已变动，无法撤销");
+        const node = el(
+          "details",
+          { class: "sztb-review-row" },
+          title,
+          el("div", { class: "sztb-review-detail" }, body, sources, el("div", { class: "sztb-review-actions" }, locate, generate, apply2, approve, undoOne))
+        );
+        return {
+          node,
+          noEl,
+          typePill,
+          statusPill,
+          previewEl,
+          body,
+          sources,
+          locate,
+          generate,
+          apply: apply2,
+          approve,
+          undoOne,
+          citations: void 0
+        };
+      }
+      const rows = /* @__PURE__ */ new Map();
+      let tid = "";
+      let countedQuestions;
+      const counts = { answered: 0, review: 0, failed: 0, unsupported: 0, pending: 0, skipped: 0, attention: 0 };
+      function matchesFilter(q) {
+        if (activeFilter === "all") return true;
+        if (activeFilter === "attention") return q.incomplete || q.status === "review" || q.status === "failed";
+        return q.status === activeFilter;
+      }
+      function draw(summaryOnly = false) {
+        const quiz2 = monitorState().quiz;
+        const review2 = currentReview();
+        const running2 = isQuizRunning();
+        const disabled = running2 || busy;
+        if (running2 && timer3 === void 0) {
+          startedAt = Date.now();
+          timer3 = window.setInterval(() => draw(true), 1e3);
+        } else if (!running2 && timer3 !== void 0) {
+          window.clearInterval(timer3);
+          timer3 = void 0;
+          startedAt = 0;
+        }
+        if ((quiz2?.tid ?? "") !== tid) {
+          tid = quiz2?.tid ?? "";
+          rows.clear();
+          list2.replaceChildren();
+        }
+        const questions = quiz2?.questions ?? [];
+        if (countedQuestions !== questions) {
+          countedQuestions = questions;
+          counts.answered = counts.review = counts.failed = counts.unsupported = counts.pending = counts.skipped = counts.attention = 0;
+          for (const q of questions) {
+            counts[q.status] += 1;
+            if (q.incomplete || q.status === "review" || q.status === "failed") counts.attention += 1;
+          }
+        }
+        const execution = quiz2?.execution;
+        const executionText = execution === void 0 ? "" : ` · 请求 ${execution.requests}${execution.budget > 0 ? `/${execution.budget}` : ""}` + (execution.usageResponses > 0 ? ` · ${execution.totalTokens} token` : "") + (execution.searches || execution.fetches ? ` · 搜索 ${execution.searches} / 抓取 ${execution.fetches}` : "");
+        const activity = execution?.phase === "requesting" ? " · 请求模型" : execution?.phase === "retrying" ? " · 等待重试" : execution?.phase === "parsing" ? " · 解析答案" : execution?.phase === "cache" ? " · 命中缓存" : "";
+        phasePill.textContent = quiz2 === null ? "待命" : QUIZ_PHASE_TEXT[quiz2.phase];
+        phasePill.dataset["tone"] = quiz2 === null ? "neutral" : running2 ? "ok" : quiz2.phase === "error" ? "error" : "accent";
+        const text2 = quiz2 === null ? "打开测验后开始作答，或恢复本机草稿。" : `${quiz2.done}/${quiz2.total} 已处理${executionText}${running2 ? activity : ""}` + (startedAt ? ` · ${Math.floor((Date.now() - startedAt) / 1e3)}s` : "") + (quiz2.courseLabel ? `
+所属课程：${quiz2.courseLabel}` : "") + (quiz2.hasCourseContext || quiz2.referenceFileName ? `
+课程资料：${[quiz2.hasCourseContext ? "文字资料" : "", quiz2.referenceFileName].filter(Boolean).join("、")}` : "") + (quiz2.message ? `
+${quiz2.message}` : "");
+        if (summary.textContent !== text2) summary.textContent = text2;
+        if (summaryOnly) return;
+        const pct = quiz2 && quiz2.total > 0 ? Math.round(quiz2.done / quiz2.total * 100) : 0;
+        progressFill.style.width = `${pct}%`;
+        filterButtons.get("all").textContent = `全部 ${questions.length}`;
+        filterButtons.get("attention").textContent = `需处理 ${counts.attention}`;
+        filterButtons.get("answered").textContent = `已回填 ${counts.answered}`;
+        filterButtons.get("review").textContent = `待核对 ${counts.review}`;
+        filterButtons.get("failed").textContent = `失败 ${counts.failed}`;
+        filterButtons.get("unsupported").textContent = `不支持 ${counts.unsupported}`;
+        const entries2 = review2?.entries;
+        const hasReviewSuggestion = entries2 !== void 0 && questions.some((q) => q.status === "review" && entries2.get(q.qid)?.suggestion !== void 0);
+        retry.disabled = disabled || entries2 === void 0 || counts.failed === 0;
+        applyAll.disabled = disabled || !hasReviewSuggestion;
+        restore.disabled = disabled;
+        save.disabled = disabled || entries2 === void 0 || ![...entries2.values()].some((entry) => entry.suggestion !== void 0);
+        undo.disabled = disabled || entries2 === void 0 || ![...entries2.values()].some((entry) => entry.applied !== void 0);
+        copyMd.disabled = questions.length === 0;
+        submit.disabled = disabled || entries2 === void 0 || entries2.size === 0;
+        emptyBox.hidden = questions.length > 0;
+        const activeIds = new Set(questions.map((q) => q.qid));
+        for (const [id, row] of rows) {
+          if (!activeIds.has(id)) {
+            row.node.remove();
+            rows.delete(id);
+          }
+        }
+        for (const q of questions) {
+          let row = rows.get(q.qid);
+          if (row === void 0) {
+            row = createRow(q.qid);
+            rows.set(q.qid, row);
+            list2.appendChild(row.node);
+          }
+          const entry = entries2?.get(q.qid);
+          row.node.hidden = !matchesFilter(q);
+          row.node.dataset["status"] = q.status;
+          row.node.dataset["incomplete"] = String(q.incomplete);
+          row.noEl.textContent = `#${q.no}`;
+          row.typePill.textContent = q.typeText || "题目";
+          row.statusPill.textContent = QUESTION_STATUS_TEXT[q.status] + (q.incomplete ? " · 未填完整" : "");
+          row.statusPill.dataset["tone"] = statusTone(q.status, q.incomplete === true);
+          const preview = previewText(q, entry?.suggestion);
+          if (row.previewEl.textContent !== preview) row.previewEl.textContent = preview;
+          const details = [
+            q.answer ? `答案：${q.answer}` : "",
+            entry?.suggestion && entry.suggestion !== q.answer ? `AI 建议：${entry.suggestion}` : "",
+            q.samples.length > 0 ? `采样：${q.samples.map((value) => value ?? "无有效答案").join(" / ")}` : "",
+            q.cached ? "来源：本地缓存" : "",
+            q.explanation ? `说明：${q.explanation}` : "",
+            q.note ? `备注：${q.note}` : ""
+          ].filter(Boolean).join("\n");
+          if (row.body.textContent !== details) row.body.textContent = details;
+          if (row.citations !== q.citations) {
+            row.citations = q.citations;
+            const citations = q.citations ?? [];
+            row.sources.hidden = citations.length === 0;
+            row.sources.replaceChildren(...citations.map(({ url, title }) => el(
+              "li",
+              {},
+              el("a", { text: title || url, attrs: { href: url, target: "_blank", rel: "noopener noreferrer" } })
+            )));
+          }
+          row.locate.disabled = entry === void 0;
+          row.generate.disabled = disabled || entry === void 0 || !isAnswerable(entry.question.kind);
+          row.apply.disabled = disabled || entry?.suggestion === void 0;
+          row.approve.disabled = disabled || entry === void 0;
+          row.undoOne.disabled = disabled || entry?.applied === void 0;
+        }
+      }
       draw();
       let frame = null;
       const onChange = () => {
@@ -9196,38 +10595,18 @@ ${quiz2.message}` : "");
           draw();
         });
       };
-      offs.push(subscribeMonitor(onChange), subscribeNotice(onChange), subscribeTakeover(onChange), subscribeQuizRun(onChange));
-      log16.debug("监视页已挂载");
+      const offs = [subscribeMonitor(onChange), subscribeQuizRun(onChange)];
       return () => {
-        while (offs.length > 0) offs.pop()?.();
+        disposed = true;
+        window.clearInterval(timer3);
         if (frame !== null) window.cancelAnimationFrame(frame);
-        review2.dispose();
+        for (const off of offs) off();
       };
     }
   };
 
-  // src/sites/uooc/tabs/video.ts
-  var UOOC_VIDEO_TAB = {
-    id: `${SITE_ID}:video`,
-    title: "视频",
-    order: 230,
-    mount(root, ctx) {
-      root.appendChild(renderSiteSettings(SITE_ID, null, ctx, { onlyGroups: [GROUP.VIDEO] }));
-    }
-  };
-
-  // src/sites/uooc/tabs/wait.ts
-  var UOOC_WAIT_TAB = {
-    id: `${SITE_ID}:wait`,
-    title: "等待",
-    order: 240,
-    mount(root, ctx) {
-      root.appendChild(renderSiteSettings(SITE_ID, null, ctx, { onlyGroups: [GROUP.WAIT] }));
-    }
-  };
-
   // src/sites/uooc/video.ts
-  var log17 = scoped("uooc/video");
+  var log16 = scoped("uooc/video");
   var VIDEO_ID = "player_html5_api";
   var TARGET_RATE = 2;
   var RESCAN_DEBOUNCE_MS2 = 200;
@@ -9251,7 +10630,7 @@ ${quiz2.message}` : "");
       if (stamps.length >= FIGHT_MAX) {
         mutedUntil = now + FIGHT_COOLDOWN_MS;
         stamps.length = 0;
-        log17.warn(`${label}在 ${FIGHT_WINDOW_MS / 1e3} 秒内被反复改回，暂停纠正 ${FIGHT_COOLDOWN_MS / 1e3} 秒`);
+        log16.warn(`${label}在 ${FIGHT_WINDOW_MS / 1e3} 秒内被反复改回，暂停纠正 ${FIGHT_COOLDOWN_MS / 1e3} 秒`);
         return false;
       }
       stamps.push(now);
@@ -9284,7 +10663,7 @@ ${quiz2.message}` : "");
       const found = asVideo(doc.getElementById(VIDEO_ID)) ?? asVideo(doc.querySelector("video"));
       if (found !== null) {
         cachedFrameVideo = found;
-        log17.debug("播放器在同源 iframe 内，已切换查找目标");
+        log16.debug("播放器在同源 iframe 内，已切换查找目标");
         return found;
       }
     }
@@ -9306,7 +10685,7 @@ ${quiz2.message}` : "");
         try {
           v.playbackRate = previous;
         } catch {
-          log17.warn("播放器未接受原有倍速");
+          log16.warn("播放器未接受原有倍速");
         }
       }
     }
@@ -9336,7 +10715,7 @@ ${quiz2.message}` : "");
     applyMute(v, state2, wantMute);
     if (!announced.has(v)) {
       announced.add(v);
-      log17.info(
+      log16.info(
         `播放器助手已就绪：二倍速=${wantRate ? "开" : "关"}，静音=${wantMute ? "开" : "关"}，防失焦=${isEnabled(SITE_ID, TOGGLE.KEEP_PLAYING) ? "开" : "关"}（当前速率 ${v.playbackRate}x）`
       );
     }
@@ -9350,7 +10729,7 @@ ${quiz2.message}` : "");
     const p = v.play();
     if (p !== void 0 && typeof p.catch === "function") {
       p.catch((err) => {
-        log17.debug(`抢播被拒绝：${err instanceof Error ? err.message : String(err)}`);
+        log16.debug(`抢播被拒绝：${err instanceof Error ? err.message : String(err)}`);
       });
     }
   }
@@ -9428,7 +10807,7 @@ ${quiz2.message}` : "");
     document.addEventListener("loadedmetadata", onLoad, true);
     window.addEventListener("hashchange", schedule2);
     window.addEventListener("popstate", schedule2);
-    log17.debug("视频助手已挂载（二倍速 / 静音 / 防失焦）");
+    log16.debug("视频助手已挂载（二倍速 / 静音 / 防失焦）");
     return () => {
       stopped = true;
       if (timer3 !== null) {
@@ -9452,11 +10831,33 @@ ${quiz2.message}` : "");
   }
 
   // src/sites/uooc/index.ts
-  var log18 = scoped("site/uooc");
+  var log17 = scoped("site/uooc");
   var cleanupTimer = null;
   registerGlobalSettingsSection({
     id: "uooc-ai-model-config",
+    siteId: SITE_ID,
     mount: (root, ctx) => mountModelConfig(root, ctx)
+  });
+  registerSiteDiagnostic(SITE_ID, () => {
+    const pageType = isOldVersionPage() ? "旧版课程页" : isNewVersionPage() ? "新版课程页（未启用）" : /^\/(?:home\/)?exam\//.test(location.pathname) ? "独立考试/试卷页" : "站内其他页面";
+    const cid = referenceCourseId();
+    const tid = quizTidOnPage();
+    const profile = activeAiProfile();
+    const usable2 = aiConfig() !== null;
+    const endpointType = isLocalBridgeEndpoint(profile.baseUrl) ? "本地 CLI 桥接" : isDeepSeekEndpoint(profile.baseUrl) ? "DeepSeek 官方" : profile.baseUrl ? "兼容接口" : "未配置";
+    return {
+      loggedIn: usable2 ? true : "unknown",
+      badge: isOldVersionPage() || tid !== null ? usable2 ? "就绪" : "待配置模型" : "非学习页",
+      source: "当前页面路由与本地模型方案状态",
+      fields: [
+        { label: "页面类型", value: pageType },
+        { label: "课程 / 试卷", value: [cid ? `课程 ${cid}` : "", tid ? `试卷 ${tid}` : ""].filter(Boolean).join(" · ") || "未识别" },
+        { label: "当前模型方案", value: profile.name || "未命名", tone: usable2 ? "ok" : "warn" },
+        { label: "接口类型", value: endpointType },
+        { label: "课程接管", value: takeoverStatus().running ? "运行中" : "空闲", tone: takeoverStatus().running ? "ok" : "neutral" },
+        { label: "AI 作答", value: isQuizRunning() ? "运行中" : "空闲", tone: isQuizRunning() ? "ok" : "neutral" }
+      ]
+    };
   });
   var HOSTS = ["uooc.net.cn", "*.uooc.net.cn"];
   var PAGES = ["/home/learn/index*", "/home/learn/new/*"];
@@ -9484,7 +10885,7 @@ ${quiz2.message}` : "");
     name: "UOOC 优课联盟",
     hosts: HOSTS,
     pages: PAGES,
-    tabs: [UOOC_AUTOPLAY_TAB, UOOC_AI_TAB, UOOC_MONITOR_TAB, UOOC_VIDEO_TAB, UOOC_WAIT_TAB],
+    tabs: [UOOC_AUTOPLAY_TAB, UOOC_AI_TAB, UOOC_MONITOR_TAB],
     /**
      * 本站的设置**拆成了多个标签页**（视频 / 连播 / AI 作答 / 监视），没有任何一个 id
      * 能代表全部 ⇒ 必须显式声明，否则公共【设置】页会把同一批开关再渲染一遍。
@@ -9500,7 +10901,7 @@ ${quiz2.message}` : "");
     earlyInit() {
       registerUoocSettings();
       if (isNewVersionPage()) {
-        log18.debug("新版课程页：不装接口嗅探（本次不启动任何 UOOC 功能）");
+        log17.debug("新版课程页：不装接口嗅探（本次不启动任何 UOOC 功能）");
         return;
       }
       installUoocIntercept();
@@ -9514,7 +10915,7 @@ ${quiz2.message}` : "");
       applyUoocSettings();
       noticeBind(ctx.panel);
       if (isNewVersionPage()) {
-        log18.info("新版课程页：只弹「要不要切旧版」的提示，本次不启动任何 UOOC 功能");
+        log17.info("新版课程页：只弹「要不要切旧版」的提示，本次不启动任何 UOOC 功能");
         void promptSwitchToOld(ctx.panel);
         return;
       }
@@ -9523,12 +10924,12 @@ ${quiz2.message}` : "");
         void cleanExpiredReferences();
       }, 60 * 60 * 1e3);
       if (!isOldVersionPage()) {
-        log18.debug(`非旧版课程页（${location.pathname}），本次不启动任何 UOOC 功能`);
+        log17.debug(`非旧版课程页（${location.pathname}），本次不启动任何 UOOC 功能`);
         return;
       }
       startVideoAssist();
       startVideoQuiz();
-      log18.info(
+      log17.info(
         `UOOC 旧版课程页已启用：isFeaturePage=${String(ctx.isFeaturePage)}，路径=${location.pathname}，视频助手=已挂载，小测助手=已挂载，接管=等用户点开始`
       );
     }
@@ -9541,22 +10942,22 @@ ${quiz2.message}` : "");
       cancelText: "不用，我自己看"
     });
     if (!yes) {
-      log18.info("用户选择留在新版页 —— 面板挂空，不启动任何 UOOC 功能");
+      log17.info("用户选择留在新版页 —— 面板挂空，不启动任何 UOOC 功能");
       return;
     }
     const target = oldVersionUrl();
     if (target === null) {
       const msg = "拼不出旧版地址，请手动把地址栏的 /home/learn/new/<cid> 改成 /home/learn/index";
-      log18.error(msg);
+      log17.error(msg);
       host.toast(msg, "error");
       return;
     }
-    log18.info(`切换到旧版：${target}`);
+    log17.info(`切换到旧版：${target}`);
     location.href = target;
   }
 
   // src/sites/bkxk/settings.ts
-  var log19 = scoped("bkxk/settings");
+  var log18 = scoped("bkxk/settings");
   var SITE_ID2 = "bkxk";
   var TOGGLE2 = {
     /** 🔴 写接口总开关（抢课）。旧仓库红线 R1：默认 false，不得改 */
@@ -9710,13 +11111,13 @@ ${quiz2.message}` : "");
     const raw = getValue(SITE_ID2, VALUE2.INTERVAL_MS);
     const ms = clampLimit("intervalMs", raw);
     if (isBelowRecommended("intervalMs", ms)) {
-      log19.warn(`请求间隔被设为 ${ms}ms，低于建议下限 ${LIMITS.intervalMs.recommended}ms`);
+      log18.warn(`请求间隔被设为 ${ms}ms，低于建议下限 ${LIMITS.intervalMs.recommended}ms`);
     }
     setIntervalMs(ms);
   }
 
   // src/sites/bkxk/session.ts
-  var log20 = scoped("bkxk/session");
+  var log19 = scoped("bkxk/session");
   var DEFAULT_CAMPUS = "01";
   var EMPTY_SESSION = {
     studentCode: "",
@@ -9775,7 +11176,7 @@ ${quiz2.message}` : "");
   function readSession() {
     const ss = pageSessionStorage();
     if (ss === null) {
-      log20.warn("读不到 sessionStorage，按未登录处理");
+      log19.warn("读不到 sessionStorage，按未登录处理");
       return EMPTY_SESSION;
     }
     try {
@@ -9785,7 +11186,7 @@ ${quiz2.message}` : "");
         token: ss.getItem("token")
       });
     } catch (err) {
-      log20.warn("读取会话失败，按未登录处理", err);
+      log19.warn("读取会话失败，按未登录处理", err);
       return EMPTY_SESSION;
     }
   }
@@ -9795,100 +11196,8 @@ ${quiz2.message}` : "");
     return `已登录（学号 ****${tail}，批次 ${s.batchCode ?? "未知"}，校区 ${s.campus}）`;
   }
 
-  // src/common/custom/courses.ts
-  var CUSTOM_COURSES_KEY = "custom:courses";
-  var LEGACY_SITE_CUSTOM_KEY = "bkxk:customCourses";
-  var CUSTOM_COLORS = [
-    "#e8f2fd",
-    "#fdf0e8",
-    "#e8fdf0",
-    "#f2e8fd",
-    "#fdfde8",
-    "#fde8f0"
-  ];
-  function colorAt(index) {
-    const n = CUSTOM_COLORS.length;
-    const i = Number.isFinite(index) ? Math.floor(index) : 0;
-    const picked = CUSTOM_COLORS[(i % n + n) % n];
-    return picked === void 0 ? "#e8f2fd" : picked;
-  }
-  function asRecord2(v) {
-    if (v === null || typeof v !== "object" || Array.isArray(v)) return null;
-    return v;
-  }
-  function str(v) {
-    return typeof v === "string" ? v : "";
-  }
-  function slimCustomCourse(item) {
-    const o = asRecord2(item);
-    if (o === null) return null;
-    const name = str(o["name"]).trim();
-    if (name === "") return null;
-    const id = str(o["id"]);
-    if (id === "") return null;
-    return {
-      id,
-      name,
-      teacher: str(o["teacher"]),
-      place: str(o["place"]),
-      color: str(o["color"]),
-      // 旧仓库语义：只有显式 false 才算关（`custom.js:106`）
-      enabled: o["enabled"] !== false
-    };
-  }
-  function parseCustomCourses(raw) {
-    if (!Array.isArray(raw)) return [];
-    const out = [];
-    for (const item of raw) {
-      const rec = slimCustomCourse(item);
-      if (rec !== null) out.push(rec);
-    }
-    return out;
-  }
-  function readCustomCourses() {
-    return parseCustomCourses(read(CUSTOM_COURSES_KEY, []));
-  }
-  function enabledCourses(courses) {
-    return courses.filter((c) => c.enabled);
-  }
-  function makeCourseId(now, rand) {
-    const ms = Number.isFinite(now) ? Math.floor(now) : 0;
-    const r = Number.isFinite(rand) ? Math.floor(Math.abs(rand) * 1e3) % 1e3 : 0;
-    return `c${String(ms)}-${String(r).padStart(3, "0")}`;
-  }
-  function appendCourse(courses, draft, id) {
-    const created = {
-      id,
-      name: draft.name.trim(),
-      teacher: draft.teacher.trim(),
-      place: draft.place.trim(),
-      color: colorAt(courses.length),
-      enabled: true
-    };
-    return [...courses, created];
-  }
-  function updateCourse(courses, id, patch) {
-    return courses.map(
-      (c) => c.id === id ? {
-        ...c,
-        name: patch.name.trim(),
-        teacher: patch.teacher.trim(),
-        place: patch.place.trim()
-      } : c
-    );
-  }
-  function removeCourse(courses, id) {
-    return courses.filter((c) => c.id !== id);
-  }
-  function setCourseEnabled(courses, id, enabled) {
-    return courses.map((c) => c.id === id ? { ...c, enabled } : c);
-  }
-  function writeCustomCourses(courses) {
-    write(CUSTOM_COURSES_KEY, courses);
-  }
-
   // src/sites/bkxk/legacy.ts
-  var log21 = scoped("bkxk/legacy");
+  var log20 = scoped("bkxk/legacy");
   var LEGACY_SETTINGS_KEY = "szubkxk.settings.v2";
   var LEGACY_STORE_PREFIX = "szubkxk.v2.";
   var LEGACY_DATA_KEY = {
@@ -10029,12 +11338,12 @@ ${quiz2.message}` : "");
     const plan = planCustomCarry(site, common);
     write(CARRY_FLAG_KEY, true);
     if (plan.empty) {
-      for (const line of plan.notices) log21.warn(`搬运 · ${line}`);
+      for (const line of plan.notices) log20.warn(`搬运 · ${line}`);
       return [];
     }
     for (const e of plan.entries) write(e.key, e.value);
-    log21.info(`自定义课程搬运完成：${plan.report.join("；")}`);
-    for (const line of plan.notices) log21.warn(`搬运 · ${line}`);
+    log20.info(`自定义课程搬运完成：${plan.report.join("；")}`);
+    for (const line of plan.notices) log20.warn(`搬运 · ${line}`);
     return [...plan.report, ...plan.notices];
   }
   function readLegacySnapshot() {
@@ -10074,7 +11383,7 @@ ${quiz2.message}` : "");
     const lines = [];
     if (plan.empty && plan.notices.length === 0) {
       write(MIGRATION_FLAG_KEY, true);
-      log21.info("未发现旧版数据，跳过迁移");
+      log20.info("未发现旧版数据，跳过迁移");
       return [];
     }
     for (const e of plan.entries) {
@@ -10082,9 +11391,9 @@ ${quiz2.message}` : "");
     }
     write(MIGRATION_FLAG_KEY, true);
     lines.push(...plan.report, ...plan.notices);
-    log21.info(`旧数据迁移完成：写入 ${plan.entries.length} 项`);
-    for (const line of plan.report) log21.info(`迁移 · ${line}`);
-    for (const line of plan.notices) log21.warn(`迁移 · ${line}`);
+    log20.info(`旧数据迁移完成：写入 ${plan.entries.length} 项`);
+    for (const line of plan.report) log20.info(`迁移 · ${line}`);
+    for (const line of plan.notices) log20.warn(`迁移 · ${line}`);
     return lines;
   }
 
@@ -10269,7 +11578,7 @@ ${quiz2.message}` : "");
   }
 
   // src/sites/bkxk/hijack.ts
-  var log22 = scoped("bkxk/hijack");
+  var log21 = scoped("bkxk/hijack");
   var CUSTOM_ID_PREFIX = "szu-custom-";
   var LIST_RE = /elective\/(?:programCourse|unProgramCourse|publicCourse|recommendedCourse|queryCourse|course|minorCourse|retakeCourse|sportCourse)\.do/i;
   var TIMETABLE_RE = /elective\/teachingTime\.do/i;
@@ -10326,8 +11635,8 @@ ${quiz2.message}` : "");
   }
   function weekStringsOf(list2) {
     const out = [];
-    for (const row3 of list2) {
-      const rec = asRecord4(row3);
+    for (const row of list2) {
+      const rec = asRecord4(row);
       if (rec === null) continue;
       const w = rec["week"];
       if (typeof w === "string" && w !== "") out.push(w);
@@ -10366,8 +11675,8 @@ ${quiz2.message}` : "");
     const list2 = asArray(root["dataList"]);
     if (list2 === null) return { json, changed: 0 };
     let changed = 0;
-    for (const row3 of list2) {
-      const item = asRecord4(row3);
+    for (const row of list2) {
+      const item = asRecord4(row);
       if (item === null) continue;
       const tcList = asArray(item["tcList"]);
       const targets = tcList === null ? [item] : tcList.map(asRecord4).filter(isRec);
@@ -10402,7 +11711,7 @@ ${quiz2.message}` : "");
     if (String(root["code"]) !== "1") return null;
     const res = kind === "timetable" ? augmentTimetable(root, items) : augmentList(root, items);
     if (res.changed === 0) return null;
-    log22.info(`[接管] ${kind} 改写了 ${res.changed} 处`);
+    log21.info(`[接管] ${kind} 改写了 ${res.changed} 处`);
     return JSON.stringify(res.json);
   }
   function transformCurrentResponse(kind, text2) {
@@ -10432,7 +11741,7 @@ ${quiz2.message}` : "");
         Object.defineProperty(xhr, "response", { configurable: true, get: () => next });
       }
     } catch {
-      log22.warn("接管响应失败（无法改写 XHR 响应）");
+      log21.warn("接管响应失败（无法改写 XHR 响应）");
       return false;
     }
     return true;
@@ -10460,7 +11769,7 @@ ${quiz2.message}` : "");
   }
   function installHijack(target = pageRealm()) {
     const installed = installXhr2(target);
-    if (installed) log22.info("站点 XHR 响应接管已安装");
+    if (installed) log21.info("站点 XHR 响应接管已安装");
     return installed;
   }
 
@@ -10708,7 +12017,7 @@ ${quiz2.message}` : "");
   }
 
   // src/sites/bkxk/api.ts
-  var log23 = scoped("bkxk/api");
+  var log22 = scoped("bkxk/api");
   var BASE_PATH = "/xsxkapp/sys/xsxkapp/";
   var EP = {
     // 只读：课程查询（按类别分派）
@@ -10866,7 +12175,7 @@ ${quiz2.message}` : "");
     const requestHeaders = token !== "" ? { ...headers(token), ...extra } : { ...extra };
     if (o.body !== void 0) requestHeaders["Content-Type"] = "application/x-www-form-urlencoded";
     const url = o.timestamp === true ? appendTimestamp(o.url) : o.url;
-    log23.info(`[请求] ${o.action}`);
+    log22.info(`[请求] ${o.action}`);
     const raw = await request({
       url,
       method: o.method ?? "POST",
@@ -10876,13 +12185,13 @@ ${quiz2.message}` : "");
     });
     const cls = classify({ status: raw.status, text: raw.text });
     if (cls.kind === RESP_KIND.UNKNOWN) {
-      log23.error(`${o.action} 返回未知格式（HTTP ${raw.status}，响应 ${raw.text.length} 字符）`);
+      log22.error(`${o.action} 返回未知格式（HTTP ${raw.status}，响应 ${raw.text.length} 字符）`);
     }
     return { status: raw.status, text: raw.text, cls, raw };
   }
 
   // src/sites/bkxk/courses.ts
-  var log24 = scoped("bkxk/courses");
+  var log23 = scoped("bkxk/courses");
   function asRecord5(value) {
     if (value === null || typeof value !== "object" || Array.isArray(value)) return {};
     return value;
@@ -10975,12 +12284,12 @@ ${quiz2.message}` : "");
   function flatten(json) {
     const list2 = listFrom(json);
     if (list2 === null) {
-      log24.warn("列表响应里没有顶层 dataList，返回空列表（站点改版？端点形态变了？）");
+      log23.warn("列表响应里没有顶层 dataList，返回空列表（站点改版？端点形态变了？）");
       return [];
     }
     const out = [];
     for (const item of list2) out.push(...classesOf(item));
-    log24.info(`列表响应 ${list2.length} 项 → ${out.length} 个教学班`);
+    log23.info(`列表响应 ${list2.length} 项 → ${out.length} 个教学班`);
     return out;
   }
   function remainOf(c) {
@@ -11002,15 +12311,15 @@ ${quiz2.message}` : "");
     });
     const origin = p.origin ?? currentOrigin();
     if (origin === "") {
-      log24.warn("取不到 origin，放弃拉取课程列表");
+      log23.warn("取不到 origin，放弃拉取课程列表");
       return denied("取不到 origin");
     }
     if (p.studentCode === "") {
-      log24.warn("会话里没有学号，放弃拉取课程列表");
+      log23.warn("会话里没有学号，放弃拉取课程列表");
       return denied("缺少学号");
     }
     if (p.batchCode === null || p.batchCode === "") {
-      log24.warn("没有选课批次码，放弃拉取课程列表");
+      log23.warn("没有选课批次码，放弃拉取课程列表");
       return denied("缺少选课批次码");
     }
     const url = endpointUrl(CATEGORY_EP[p.category], origin);
@@ -11410,24 +12719,24 @@ ${quiz2.message}` : "");
   }
 
   // src/sites/bkxk/monitor.ts
-  var log25 = scoped("bkxk/monitor");
+  var log24 = scoped("bkxk/monitor");
   var panel = null;
   function bindMonitorPanel(p) {
     panel = p;
   }
-  var listeners5 = /* @__PURE__ */ new Set();
+  var listeners7 = /* @__PURE__ */ new Set();
   function subscribeMonitor2(fn) {
-    listeners5.add(fn);
+    listeners7.add(fn);
     return () => {
-      listeners5.delete(fn);
+      listeners7.delete(fn);
     };
   }
-  function notify2() {
-    for (const fn of [...listeners5]) {
+  function notify3() {
+    for (const fn of [...listeners7]) {
       try {
         fn();
       } catch (err) {
-        log25.warn("监控订阅回调抛错（已忽略）", err);
+        log24.warn("监控订阅回调抛错（已忽略）", err);
       }
     }
   }
@@ -11436,7 +12745,7 @@ ${quiz2.message}` : "");
   }
   function saveMonitorStore(store) {
     write(BKXK_STORE_KEY.MONITOR, slimMonitor(store));
-    notify2();
+    notify3();
   }
   function updateMonitor(fn) {
     const next = fn(loadMonitorStore());
@@ -11487,9 +12796,10 @@ ${quiz2.message}` : "");
     polling = true;
     runId += 1;
     const myRun = runId;
-    log25.info(`开始监控轮询（${currentMode()}），监控项 ${String(store.items.length)} 条`);
+    setActivity("bkxk:monitor", { tabId: "bkxk:monitor", label: `余量监控中（${String(store.items.length)} 条）`, kind: "running" });
+    log24.info(`开始监控轮询（${currentMode()}），监控项 ${String(store.items.length)} 条`);
     panel?.toast(`开始监控（${String(store.items.length)} 条）`, "success");
-    notify2();
+    notify3();
     void loop2(myRun);
     return true;
   }
@@ -11498,9 +12808,10 @@ ${quiz2.message}` : "");
     polling = false;
     runId += 1;
     interruptSleep();
-    log25.info("已停止监控轮询");
+    setActivity("bkxk:monitor", null);
+    log24.info("已停止监控轮询");
     panel?.toast("已停止监控轮询", "info");
-    notify2();
+    notify3();
     return true;
   }
   function isPolling() {
@@ -11516,10 +12827,11 @@ ${quiz2.message}` : "");
     } catch (err) {
       if (myRun !== runId) return;
       polling = false;
-      log25.error("监控轮询异常结束", err);
+      setActivity("bkxk:monitor", null);
+      log24.error("监控轮询异常结束", err);
       panel?.toast("监控轮询异常，已停止（详见日志）", "error");
     } finally {
-      if (myRun === runId) notify2();
+      if (myRun === runId) notify3();
     }
   }
   async function pollOnce() {
@@ -11527,27 +12839,27 @@ ${quiz2.message}` : "");
     pollCount += 1;
     const store = loadMonitorStore();
     if (store.items.length === 0) {
-      notify2();
+      notify3();
       return { checked: 0, hits: [] };
     }
     const res = currentMode() === "single" ? await pollSingle(store) : await pollCategory(store);
     await afterCheck(res);
-    notify2();
+    notify3();
     return res;
   }
   async function pollSingle(start) {
     const rows = [];
     for (const item of start.items) {
       if (byId(loadMonitorStore(), item.teachingClassID) === null) continue;
-      const row3 = await checkOne(item.teachingClassID);
-      if (row3 !== null) rows.push(row3);
+      const row = await checkOne(item.teachingClassID);
+      if (row !== null) rows.push(row);
     }
     return { checked: rows.length, hits: hitsOf(rows) };
   }
   async function checkOne(tcId) {
     const ctx = bkxkContext();
     if (ctx.batchCode === "") {
-      log25.warn(`查容量跳过 ${tcId}：批次码为空（请刷新选课页）`);
+      log24.warn(`查容量跳过 ${tcId}：批次码为空（请刷新选课页）`);
       return { teachingClassID: tcId, remain: null, kind: "nobatch", msg: "批次码为空（请刷新选课页）" };
     }
     const record2 = (remain2, kind2, msg2) => {
@@ -11574,12 +12886,12 @@ ${quiz2.message}` : "");
       if (kind === RESP_KIND.OK) remain = capacityRemain(r.cls.data);
     } catch (err) {
       const text2 = err instanceof Error ? err.message : String(err);
-      log25.warn(`查容量请求异常：${tcId}`, err);
+      log24.warn(`查容量请求异常：${tcId}`, err);
       return record2(null, "exception", `请求异常：${text2}`);
     }
     if (kind !== RESP_KIND.OK) {
       noteAuthLost(kind);
-      log25.warn(`查容量失败（${kind}）：${tcId} ${msg}`);
+      log24.warn(`查容量失败（${kind}）：${tcId} ${msg}`);
       return record2(null, kind, msg);
     }
     return record2(remain, "ok");
@@ -11600,12 +12912,12 @@ ${quiz2.message}` : "");
           origin: pageOrigin()
         });
       } catch (err) {
-        log25.warn(`类别 ${category} 请求异常（pageNumber=${String(page)}）`, err);
+        log24.warn(`类别 ${category} 请求异常（pageNumber=${String(page)}）`, err);
         return { classes: out, complete: false };
       }
       if (r.kind !== RESP_KIND.OK) {
         noteAuthLost(r.kind);
-        log25.warn(`类别 ${category} 拉取失败（pageNumber=${String(page)}，${r.kind}）：${r.msg}`);
+        log24.warn(`类别 ${category} 拉取失败（pageNumber=${String(page)}，${r.kind}）：${r.msg}`);
         return { classes: out, complete: false };
       }
       const pageItems = listFrom(r.raw?.cls.json);
@@ -11613,16 +12925,16 @@ ${quiz2.message}` : "");
       for (const c of r.classes) out.push(c);
       if (pageItems.length < PAGE_SIZE) return { classes: out, complete: true };
     }
-    log25.warn(`类别 ${category} 超过 ${String(MAX_PAGES)} 页上限，只用前 ${String(out.length)} 条比对`);
+    log24.warn(`类别 ${category} 超过 ${String(MAX_PAGES)} 页上限，只用前 ${String(out.length)} 条比对`);
     return { classes: out, complete: false };
   }
   async function pollCategory(start) {
     const { groups, skipped } = groupByCategory(start.items);
     if (skipped > 0) {
-      log25.warn(`类别监控：跳过 ${String(skipped)} 条缺类别代码的监控项（无法按类别查询）`);
+      log24.warn(`类别监控：跳过 ${String(skipped)} 条缺类别代码的监控项（无法按类别查询）`);
     }
     if (groups.length === 0) {
-      log25.warn("类别监控：监控项都缺类别代码，无法按类别查询");
+      log24.warn("类别监控：监控项都缺类别代码，无法按类别查询");
       return { checked: 0, hits: [] };
     }
     const rows = [];
@@ -11653,8 +12965,9 @@ ${quiz2.message}` : "");
   function noteAuthLost(kind) {
     if (kind !== RESP_KIND.UNAUTHENTICATED) return false;
     stopPolling();
-    log25.error("登录态失效，已停止监控轮询");
+    log24.error("登录态失效，已停止监控轮询");
     panel?.toast("登录态失效，已停止监控，请刷新页面重新登录", "error");
+    sendSystemNotice("本科选课登录态已失效", "已停止余量监控，请刷新页面重新登录。", { tag: "bkxk-auth" });
     panel?.alertAuthExpired();
     return true;
   }
@@ -11668,14 +12981,15 @@ ${quiz2.message}` : "");
     const withCount = addHitCount(loadMonitorStore(), res.hits.length);
     saveMonitorStore(withCount);
     const summary = hitSummaryText(res.hits, (tcId) => nameOf(withCount, tcId));
-    log25.info(`监控命中余量：${summary}`);
+    log24.info(`监控命中余量：${summary}`);
     panel?.toast(`发现余量：${summary}`, "success");
+    sendSystemNotice("发现课程余量", summary, { tag: "bkxk-monitor" });
     if (!isEnabled(SITE_ID2, TOGGLE2.WRITE_API)) {
-      log25.warn("监控命中余量，但写接口总开关未开启，只提醒不自动抢");
+      log24.warn("监控命中余量，但写接口总开关未开启，只提醒不自动抢");
       return;
     }
-    for (const row3 of res.hits) {
-      const item = byId(loadMonitorStore(), row3.teachingClassID);
+    for (const row of res.hits) {
+      const item = byId(loadMonitorStore(), row.teachingClassID);
       if (item === null) continue;
       await grabNow(item);
     }
@@ -11703,20 +13017,21 @@ ${quiz2.message}` : "");
       });
       if (r.cls.kind === RESP_KIND.OK) {
         const name = item.courseName === "" ? item.teachingClassID : item.courseName;
-        log25.info(`监控自动抢成功 ${name}`);
+        log24.info(`监控自动抢成功 ${name}`);
         panel?.toast(`监控抢到：${name}`, "success");
+        sendSystemNotice("监控自动抢课成功", name, { tag: "bkxk-grab" });
         const removed = removeMonitorItem(loadMonitorStore(), item.teachingClassID);
         if (removed.removed) saveMonitorStore(removed.store);
         return { ok: true, reason: "" };
       }
       const msg = r.cls.msg === "" ? r.cls.kind : r.cls.msg;
       updateMonitor((s) => patchMonitor(s, item.teachingClassID, { lastMsg: msg }));
-      log25.warn(`监控自动抢未成功（${r.cls.kind}）：${msg}`);
+      log24.warn(`监控自动抢未成功（${r.cls.kind}）：${msg}`);
       noteAuthLost(r.cls.kind);
       return { ok: false, reason: r.cls.kind, msg };
     } catch (err) {
       const text2 = err instanceof Error ? err.message : String(err);
-      log25.warn(`监控自动抢请求异常：${item.teachingClassID}`, err);
+      log24.warn(`监控自动抢请求异常：${item.teachingClassID}`, err);
       return { ok: false, reason: "exception", msg: text2 };
     }
   }
@@ -11914,24 +13229,24 @@ ${quiz2.message}` : "");
   }
 
   // src/sites/bkxk/tasks.ts
-  var log26 = scoped("bkxk/tasks");
+  var log25 = scoped("bkxk/tasks");
   var panel2 = null;
   function bindTaskPanel(p) {
     panel2 = p;
   }
-  var listeners6 = /* @__PURE__ */ new Set();
+  var listeners8 = /* @__PURE__ */ new Set();
   function subscribeTasks(fn) {
-    listeners6.add(fn);
+    listeners8.add(fn);
     return () => {
-      listeners6.delete(fn);
+      listeners8.delete(fn);
     };
   }
-  function notify3() {
-    for (const fn of [...listeners6]) {
+  function notify4() {
+    for (const fn of [...listeners8]) {
       try {
         fn();
       } catch (err) {
-        log26.warn("任务订阅回调抛错（已忽略）", err);
+        log25.warn("任务订阅回调抛错（已忽略）", err);
       }
     }
   }
@@ -11940,7 +13255,7 @@ ${quiz2.message}` : "");
   }
   function saveTaskStore(store) {
     write(BKXK_STORE_KEY.TASKS, slimTasks(store));
-    notify3();
+    notify4();
   }
   function updateTasks(fn) {
     const next = fn(loadTaskStore());
@@ -11975,7 +13290,7 @@ ${quiz2.message}` : "");
   }
   function startTasks() {
     if (!isEnabled(SITE_ID2, TOGGLE2.WRITE_API)) {
-      log26.warn("写接口总开关未开启，拒绝开始抢课");
+      log25.warn("写接口总开关未开启，拒绝开始抢课");
       panel2?.toast("写接口总开关未开启，请先到【设置】里打开", "warn");
       return { ok: false, reason: "write-disabled", count: 0 };
     }
@@ -11985,7 +13300,7 @@ ${quiz2.message}` : "");
     const stale = clearStaleTasks(loadTaskStore());
     if (stale.cleared > 0) {
       saveTaskStore(stale.store);
-      log26.info(`开始前清洗了 ${String(stale.cleared)} 条「已勾选但上次跑失败」的任务，它们会重新参与`);
+      log25.info(`开始前清洗了 ${String(stale.cleared)} 条「已勾选但上次跑失败」的任务，它们会重新参与`);
     }
     const list2 = activeTasks(loadTaskStore().items);
     if (list2.length === 0) {
@@ -11995,7 +13310,8 @@ ${quiz2.message}` : "");
     running = true;
     runId2 += 1;
     const myRun = runId2;
-    log26.info(`开始抢课，任务数 ${String(list2.length)}`);
+    setActivity("bkxk:tasks", { tabId: "bkxk:tasks", label: `抢课中（${String(list2.length)} 条）`, kind: "running" });
+    log25.info(`开始抢课，任务数 ${String(list2.length)}`);
     panel2?.toast(`开始抢课（${String(list2.length)} 条）`, "success");
     void loop3(myRun);
     return { ok: true, reason: "", count: list2.length };
@@ -12005,12 +13321,13 @@ ${quiz2.message}` : "");
     running = false;
     runId2 += 1;
     interruptSleep2();
+    setActivity("bkxk:tasks", null);
     const before = loadTaskStore();
     const after = slimTasks(before);
     const changed = after.items.some((t, i) => t !== before.items[i]);
     if (changed) saveTaskStore(after);
-    else notify3();
-    log26.info("已停止抢课");
+    else notify4();
+    log25.info("已停止抢课");
     panel2?.toast("已停止抢课", "info");
     return true;
   }
@@ -12019,7 +13336,8 @@ ${quiz2.message}` : "");
       while (running && myRun === runId2) {
         if (activeTasks(loadTaskStore().items).length === 0) {
           running = false;
-          log26.info("全部任务已结束");
+          setActivity("bkxk:tasks", null);
+          log25.info("全部任务已结束");
           panel2?.toast("全部任务已结束", "info");
           return;
         }
@@ -12031,10 +13349,11 @@ ${quiz2.message}` : "");
     } catch (err) {
       if (myRun !== runId2) return;
       running = false;
-      log26.error("抢课循环异常结束", err);
+      setActivity("bkxk:tasks", null);
+      log25.error("抢课循环异常结束", err);
       panel2?.toast("抢课循环异常，已停止（详见日志）", "error");
     } finally {
-      if (myRun === runId2) notify3();
+      if (myRun === runId2) notify4();
     }
   }
   async function round(myRun) {
@@ -12057,7 +13376,7 @@ ${quiz2.message}` : "");
         lastMsg: "缺少学号或选课批次码，请在设置中补全",
         lastKind: TASK_KIND.TERMINAL
       });
-      log26.error(`抢课中止：缺少学号或批次码 ${task.teachingClassID}`);
+      log25.error(`抢课中止：缺少学号或批次码 ${task.teachingClassID}`);
       return;
     }
     if (task.category === "") {
@@ -12066,7 +13385,7 @@ ${quiz2.message}` : "");
         lastMsg: "未能识别该教学班的类别代码，请重新在列表中点击「添加抢课」",
         lastKind: TASK_KIND.TERMINAL
       });
-      log26.error(`抢课中止：类别代码未知 ${task.teachingClassID}`);
+      log25.error(`抢课中止：类别代码未知 ${task.teachingClassID}`);
       return;
     }
     finish(task.id, { status: TASK_STATUS.RUNNING, attempts: task.attempts + 1 });
@@ -12098,32 +13417,35 @@ ${quiz2.message}` : "");
         lastMsg: `请求异常：${text2}`,
         lastKind: TASK_KIND.UNKNOWN
       });
-      log26.warn(`抢课请求异常（${retry ? "稍后重试" : "已停手"}）：${task.teachingClassID}`, err);
+      log25.warn(`抢课请求异常（${retry ? "稍后重试" : "已停手"}）：${task.teachingClassID}`, err);
       return;
     }
     if (kind === RESP_KIND.OK) {
       finish(task.id, { status: TASK_STATUS.SUCCESS, lastMsg: msg, lastKind: TASK_KIND.OK });
       const name = task.courseName === "" ? task.teachingClassID : task.courseName;
-      log26.info(`抢课成功 ${name}`);
+      log25.info(`抢课成功 ${name}`);
       panel2?.toast(`抢课成功：${name}`, "success");
+      sendSystemNotice("抢课成功", name, { tag: "bkxk-grab" });
       return;
     }
     if (kind === RESP_KIND.UNAUTHENTICATED) {
       running = false;
+      setActivity("bkxk:tasks", null);
       finish(task.id, { status: TASK_STATUS.FAILED, lastMsg: AUTH_MSG2, lastKind: TASK_KIND.AUTH });
-      log26.error("登录态失效，已停止全部任务");
+      log25.error("登录态失效，已停止全部任务");
       panel2?.toast("登录态失效，已停止全部任务，请刷新页面重新登录", "error");
+      sendSystemNotice("本科选课登录态已失效", "已停止全部抢课任务，请刷新页面重新登录。", { tag: "bkxk-auth" });
       panel2?.alertAuthExpired();
       return;
     }
     const cls = kind === RESP_KIND.BUSINESS ? classifyMsg(msg) : TASK_KIND.UNKNOWN;
     if (shouldRetry(task.retryMode, cls)) {
       finish(task.id, { status: TASK_STATUS.PENDING, lastMsg: msg, lastKind: cls });
-      log26.warn(`抢课未成功，稍后重试（${kindLabel(cls)}）：${msg}`);
+      log25.warn(`抢课未成功，稍后重试（${kindLabel(cls)}）：${msg}`);
     } else {
       finish(task.id, { status: TASK_STATUS.FAILED, lastMsg: msg, lastKind: cls });
       const mode = RETRY_MODE_NAME[task.retryMode] ?? task.retryMode;
-      log26.warn(`抢课失败，已按「${mode}」停手（${kindLabel(cls)}）：${msg}`);
+      log25.warn(`抢课失败，已按「${mode}」停手（${kindLabel(cls)}）：${msg}`);
     }
   }
 
@@ -12175,9 +13497,9 @@ ${quiz2.message}` : "");
     }
     return "";
   }
-  function courseNameOf(row3) {
-    if (row3 === null) return "";
-    return textOf(row3.querySelector(TITLE_CELL_SELECTOR));
+  function courseNameOf(row) {
+    if (row === null) return "";
+    return textOf(row.querySelector(TITLE_CELL_SELECTOR));
   }
   function placeOfUnit(unit) {
     const timeEl = ownDescendant(unit, "div[title]");
@@ -12186,27 +13508,27 @@ ${quiz2.message}` : "");
   function infoForUnit(unit, tcId) {
     const titleEl = ownDescendant(unit, ".cv-info-title");
     const rawTitle = titleEl === null ? "" : titleEl.getAttribute("title") ?? titleEl.textContent;
-    const row3 = unit.closest(".cv-row");
+    const row = unit.closest(".cv-row");
     return {
       tcId,
-      courseName: courseNameOf(row3),
+      courseName: courseNameOf(row),
       teacherName: teacherFromTitle(rawTitle),
       category: categoryFor(unit),
       teachingPlace: placeOfUnit(unit)
     };
   }
-  function infoForRow(row3, tcId) {
+  function infoForRow(row, tcId) {
     return {
       tcId,
-      courseName: courseNameOf(row3),
-      teacherName: textOf(row3.querySelector(".cv-teacher-col")),
-      category: categoryFor(row3),
-      teachingPlace: textOf(row3.querySelector(".cv-time-col"))
+      courseName: courseNameOf(row),
+      teacherName: textOf(row.querySelector(".cv-teacher-col")),
+      category: categoryFor(row),
+      teachingPlace: textOf(row.querySelector(".cv-time-col"))
     };
   }
 
   // src/sites/bkxk/list.ts
-  var log27 = scoped("site/bkxk/list");
+  var log26 = scoped("site/bkxk/list");
   var LIST_PAGE_MARK = PAGE_MARK.GRAB;
   var RESCAN_DELAY_MS = 120;
   var MAX_BLOCKS_PER_SCAN = 400;
@@ -12229,11 +13551,11 @@ ${quiz2.message}` : "");
   async function copyId(tcId, panel3) {
     const res = await copyText(tcId);
     if (res.ok) {
-      log27.info(`已复制教学班ID ${tcId} 到剪贴板（方式：${res.method}）`);
+      log26.info(`已复制教学班ID ${tcId} 到剪贴板（方式：${res.method}）`);
       panel3.toast("已复制教学班ID", "success");
       return;
     }
-    log27.warn(`复制教学班ID 失败：${res.detail}（可手动选中那一行复制）`);
+    log26.warn(`复制教学班ID 失败：${res.detail}（可手动选中那一行复制）`);
     panel3.toast("复制失败，请手动选中复制", "warn");
   }
   function applyGrabButton(btn, on) {
@@ -12271,13 +13593,13 @@ ${quiz2.message}` : "");
     });
     applyGrabButton(btn, nowOn);
     if (nowOn) {
-      log27.info(`已加入抢课队列：${targetText(info)}（本轮只入队，不会发送任何请求）`);
+      log26.info(`已加入抢课队列：${targetText(info)}（本轮只入队，不会发送任何请求）`);
       panel3.toast(
         `已加入抢课队列：${info.courseName === "" ? info.tcId : info.courseName}`,
         "success"
       );
     } else {
-      log27.info(`已移出抢课队列：${targetText(info)}（站点上已经选到的课不会被退掉）`);
+      log26.info(`已移出抢课队列：${targetText(info)}（站点上已经选到的课不会被退掉）`);
       panel3.toast("已移出抢课队列（不会退掉已经选上的课）", "info");
     }
   }
@@ -12290,10 +13612,10 @@ ${quiz2.message}` : "");
     });
     applyMonitorButton(btn, nowOn);
     if (nowOn) {
-      log27.info(`已加入监控列表：${targetText(info)}（到监控页点【开始监控】才会轮询）`);
+      log26.info(`已加入监控列表：${targetText(info)}（到监控页点【开始监控】才会轮询）`);
       panel3.toast("已加入监控", "success");
     } else {
-      log27.info(`已移出监控列表：${targetText(info)}`);
+      log26.info(`已移出监控列表：${targetText(info)}`);
       panel3.toast("已移出监控", "info");
     }
   }
@@ -12353,7 +13675,7 @@ ${quiz2.message}` : "");
     if (ownsBlock(unit)) return;
     const tcId = tcIdIn(unit);
     if (tcId === null) {
-      log27.debug("卡片 .cv-info 未取到教学班 id，跳过（站点结构可能已变）");
+      log26.debug("卡片 .cv-info 未取到教学班 id，跳过（站点结构可能已变）");
       return;
     }
     const info = infoForUnit(unit, tcId);
@@ -12361,23 +13683,23 @@ ${quiz2.message}` : "");
     unit.insertBefore(block, unit.firstChild);
     ctx.budget += 1;
   }
-  function enhanceRow(row3, ctx) {
+  function enhanceRow(row, ctx) {
     if (ctx.budget >= MAX_BLOCKS_PER_SCAN) return;
-    if (row3.querySelector(CARD_SELECTOR) !== null) return;
-    if (row3.querySelector(`:scope > .sztb-bkxk-col`) !== null) return;
-    const cell = row3.querySelector(SETTING_COL_SELECTOR);
+    if (row.querySelector(CARD_SELECTOR) !== null) return;
+    if (row.querySelector(`:scope > .sztb-bkxk-col`) !== null) return;
+    const cell = row.querySelector(SETTING_COL_SELECTOR);
     if (cell === null) return;
     const ids = tcIdsIn(cell);
     if (ids.length === 0) {
-      log27.debug("列表行未取到教学班 id，跳过（站点结构可能已变）");
+      log26.debug("列表行未取到教学班 id，跳过（站点结构可能已变）");
       return;
     }
     const col = el("div", { class: "sztb-bkxk-col" });
     for (const tcId of ids) {
-      col.appendChild(buildBlock(infoForRow(row3, tcId), ctx));
+      col.appendChild(buildBlock(infoForRow(row, tcId), ctx));
       ctx.budget += 1;
     }
-    row3.appendChild(col);
+    row.appendChild(col);
   }
   function syncHeads() {
     for (const body of document.querySelectorAll(BODY_SELECTOR)) {
@@ -12430,7 +13752,7 @@ ${quiz2.message}` : "");
     const nodes = document.querySelectorAll(".sztb-bkxk-block, .sztb-bkxk-col, .sztb-bkxk-head");
     if (nodes.length === 0) return;
     for (const node of nodes) node.remove();
-    log27.info(`列表注入开关已关闭：移除 ${String(nodes.length)} 个注入节点`);
+    log26.info(`列表注入开关已关闭：移除 ${String(nodes.length)} 个注入节点`);
   }
   function scan(panel3) {
     if (!isEnabled(SITE_ID2, TOGGLE2.LIST_INJECT)) {
@@ -12444,14 +13766,14 @@ ${quiz2.message}` : "");
       enhanceUnit(unit, ctx);
       relocateInUnit(unit);
     }
-    for (const row3 of document.querySelectorAll(`${BODY_SELECTOR} > ${ROW_SELECTOR}`)) {
-      enhanceRow(row3, ctx);
+    for (const row of document.querySelectorAll(`${BODY_SELECTOR} > ${ROW_SELECTOR}`)) {
+      enhanceRow(row, ctx);
     }
     syncHeads();
   }
   function startListInjection(panel3) {
     if (!location.pathname.includes(LIST_PAGE_MARK)) {
-      log27.debug(`当前不是选课页（${location.pathname}），跳过列表注入`);
+      log26.debug(`当前不是选课页（${location.pathname}），跳过列表注入`);
       return () => void 0;
     }
     let observer = null;
@@ -12468,7 +13790,7 @@ ${quiz2.message}` : "");
       scan(panel3);
       observer = new MutationObserver(schedule2);
       observer.observe(document.body, { childList: true, subtree: true });
-      log27.info(
+      log26.info(
         `选课列表注入已就绪：抢课队列 ${String(loadTaskStore().items.length)} 条 / 监控 ${String(loadMonitorStore().items.length)} 条（本轮点击只入队，不发请求）`
       );
     });
@@ -12513,7 +13835,7 @@ ${quiz2.message}` : "");
   }
 
   // src/sites/bkxk/timetable.ts
-  var log28 = scoped("site/bkxk/timetable");
+  var log27 = scoped("site/bkxk/timetable");
   var TT_PAGE_MARK = PAGE_MARK.CURRICULUM;
   var MAX_TRIES = 20;
   var RETRY_MS = 500;
@@ -12539,12 +13861,12 @@ ${quiz2.message}` : "");
   function askSiteToRefetch(reason) {
     const mod = pageRecord()[SITE_TIMETABLE_MODULE];
     if (typeof mod?.init !== "function") {
-      log28.warn(
+      log27.warn(
         `站点没有 ${SITE_TIMETABLE_MODULE}.init（改版了？）—— 这一轮的自定义课程不会出现，刷新页面可重来`
       );
       return false;
     }
-    log28.info(`请站点重新请求一次课表（${reason}）`);
+    log27.info(`请站点重新请求一次课表（${reason}）`);
     mod.init();
     return true;
   }
@@ -12563,7 +13885,7 @@ ${quiz2.message}` : "");
     if (!ok) {
       if (!loggedDrawn && tags > 0) {
         loggedDrawn = true;
-        log28.info(
+        log27.info(
           `站点画出的课表里已经带上我们的标记 ${String(tags)} 个（自定义课程 ${String(enabled)} 门）`
         );
       }
@@ -12582,7 +13904,7 @@ ${quiz2.message}` : "");
   }
   function startTimetableInjection() {
     if (!location.pathname.includes(TT_PAGE_MARK)) {
-      log28.debug(`当前不是课表页（${location.pathname}），跳过课表接管`);
+      log27.debug(`当前不是课表页（${location.pathname}），跳过课表接管`);
       return () => void 0;
     }
     let observer = null;
@@ -12606,13 +13928,13 @@ ${quiz2.message}` : "");
         if (tries < MAX_TRIES) {
           retry = window.setTimeout(attempt2, RETRY_MS);
         } else {
-          log28.warn(`未找到课表容器 #${SITE_TABLE_ID}，放弃接管（站点的课表可能还没出数据）`);
+          log27.warn(`未找到课表容器 #${SITE_TABLE_ID}，放弃接管（站点的课表可能还没出数据）`);
         }
         return;
       }
       injectTagStyle();
       const courses = readEnabledCustomCourses();
-      log28.info(
+      log27.info(
         `课表页接管就绪：自定义课程 ${String(courses.length)} 门；课表由站点自己画，我们只加「自定义」标签`
       );
       autoRefetchIfNeeded(table);
@@ -12639,13 +13961,19 @@ ${quiz2.message}` : "");
 .sztb-bkxk-tk-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 6px 8px;
-  border-radius: 6px;
+  gap: 5px;
+  padding: 8px 9px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--sztb-border);
+  border-left: 3px solid var(--sztb-border-strong);
+  background: var(--sztb-surface);
 }
 
+.sztb-bkxk-tk-item:last-child { margin-bottom: 0; }
+
 .sztb-bkxk-tk-item:hover {
-  background: var(--sztb-bg-alt);
+  border-color: var(--sztb-border-strong);
 }
 
 .sztb-bkxk-tk-top {
@@ -12751,7 +14079,8 @@ ${quiz2.message}` : "");
 /* 失败原因 / 登录态失效：红色左边线，与「自定义课程」的警示条同款 */
 .sztb-bkxk-tk-warn {
   border-left-color: var(--sztb-danger);
-  color: var(--sztb-danger);
+  color: var(--sztb-danger-text);
+  background: var(--sztb-danger-bg);
 }
 
 .sztb-bkxk-tk-ok {
@@ -12774,7 +14103,7 @@ ${quiz2.message}` : "");
 `;
 
   // src/sites/bkxk/tabs/tasks.ts
-  var log29 = scoped("bkxk/tasks-tab");
+  var log28 = scoped("bkxk/tasks-tab");
   var BKXK_TASKS_TAB_ID = "bkxk:tasks";
   var MODE_ORDER = [RETRY_MODE.SMART, RETRY_MODE.NEVER, RETRY_MODE.ALWAYS];
   var GATE_POLL_MS = 1e3;
@@ -12793,6 +14122,19 @@ ${quiz2.message}` : "");
       text: "这里管抢课队列。列表页点【添加抢课】只入队，必须回本页点【开始抢课】才会真正发请求。抢课是不可逆操作（会直接产生选课结果），点之前请确认【设置】里的写接口总开关是你想要的状态。"
     });
     const gateWarn = el("div", { class: "sztb-note sztb-bkxk-tk-warn" });
+    const gateJumpBtn = el("button", {
+      class: "sztb-btn",
+      text: "去设置开启 →",
+      attrs: { type: "button", "data-variant": "soft", "data-size": "sm" },
+      on: { click: () => ctx.host.activateTab("bkxk:settings", "#sztb-bkxk-write-api") }
+    });
+    gateWarn.append(
+      el("div", {
+        text: "写接口总开关未开启：点【开始抢课】不会发出任何请求。",
+        style: { marginBottom: "6px" }
+      }),
+      gateJumpBtn
+    );
     gateWarn.hidden = true;
     const summary = el("div", { class: "sztb-group-title" });
     const runningBox = el("div", { class: "sztb-bkxk-tk-now" });
@@ -12852,9 +14194,6 @@ ${quiz2.message}` : "");
     function syncGate() {
       const on = isEnabled(SITE_ID2, TOGGLE2.WRITE_API);
       gateWarn.hidden = on;
-      if (!on) {
-        gateWarn.textContent = "写接口总开关未开启：点【开始抢课】不会发出任何请求。要真的抢课，请到【设置】页打开「写接口总开关（抢课）」。";
-      }
       return on;
     }
     function metaText(task) {
@@ -12876,7 +14215,7 @@ ${quiz2.message}` : "");
       check.checked = task.enabled;
       check.addEventListener("change", () => {
         updateTasks((s) => toggleTask2(s, task.id).store);
-        log29.info(
+        log28.info(
           `${task.enabled ? "取消勾选" : "勾选"}任务「${task.courseName === "" ? task.teachingClassID : task.courseName}」`
         );
         render2();
@@ -12947,7 +14286,7 @@ ${quiz2.message}` : "");
       mode.value = RETRY_MODE_NAME[task.retryMode] === void 0 ? RETRY_MODE.SMART : task.retryMode;
       mode.addEventListener("change", () => {
         updateTasks((s) => setRetryMode(s, task.id, mode.value));
-        log29.info(`任务「${task.courseName || task.teachingClassID}」的重试策略改为 ${mode.value}`);
+        log28.info(`任务「${task.courseName || task.teachingClassID}」的重试策略改为 ${mode.value}`);
         render2();
       });
       ops.appendChild(mode);
@@ -12958,7 +14297,7 @@ ${quiz2.message}` : "");
       });
       del.addEventListener("click", () => {
         updateTasks((s) => removeTask(s, task.id).store);
-        log29.info(`已从队列删除任务「${task.courseName || task.teachingClassID}」`);
+        log28.info(`已从队列删除任务「${task.courseName || task.teachingClassID}」`);
         render2();
       });
       ops.appendChild(del);
@@ -12966,7 +14305,7 @@ ${quiz2.message}` : "");
       return item;
     }
     startBtn.addEventListener("click", () => {
-      if (!syncGate()) log29.warn("写接口总开关未开，拒绝开始");
+      if (!syncGate()) log28.warn("写接口总开关未开，拒绝开始");
       const res = startTasks();
       if (!res.ok && res.reason === "already-running") ctx.host.toast("已经在抢课中了", "info");
       render2();
@@ -12989,7 +14328,7 @@ ${quiz2.message}` : "");
       }).then((yes) => {
         if (!yes) return;
         updateTasks((s) => resetTasks(s));
-        log29.info(`已重置 ${String(stale)} 条未成功的任务`);
+        log28.info(`已重置 ${String(stale)} 条未成功的任务`);
         ctx.host.toast("已重置", "success");
         render2();
       });
@@ -13009,7 +14348,7 @@ ${quiz2.message}` : "");
       }).then((yes) => {
         if (!yes) return;
         updateTasks(() => clearTasks());
-        log29.info(`已清空抢课队列（${String(n)} 条）`);
+        log28.info(`已清空抢课队列（${String(n)} 条）`);
         ctx.host.toast("已清空队列", "success");
         render2();
       });
@@ -13036,13 +14375,19 @@ ${quiz2.message}` : "");
 .sztb-bkxk-mo-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 6px 8px;
-  border-radius: 6px;
+  gap: 5px;
+  padding: 8px 9px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--sztb-border);
+  border-left: 3px solid var(--sztb-border-strong);
+  background: var(--sztb-surface);
 }
 
+.sztb-bkxk-mo-item:last-child { margin-bottom: 0; }
+
 .sztb-bkxk-mo-item:hover {
-  background: var(--sztb-bg-alt);
+  border-color: var(--sztb-border-strong);
 }
 
 .sztb-bkxk-mo-top {
@@ -13129,7 +14474,8 @@ ${quiz2.message}` : "");
 /* 警示条：红色左边线（写开关未开 / 登录态失效） */
 .sztb-bkxk-mo-warn {
   border-left-color: var(--sztb-danger);
-  color: var(--sztb-danger);
+  color: var(--sztb-danger-text);
+  background: var(--sztb-danger-bg);
 }
 
 .sztb-bkxk-mo-hit {
@@ -13153,7 +14499,7 @@ ${quiz2.message}` : "");
 `;
 
   // src/sites/bkxk/tabs/monitor.ts
-  var log30 = scoped("bkxk/monitor-tab");
+  var log29 = scoped("bkxk/monitor-tab");
   var BKXK_MONITOR_TAB_ID = "bkxk:monitor";
   var TICK_MS = 1e3;
   var GRAB_REASON = {
@@ -13177,6 +14523,19 @@ ${quiz2.message}` : "");
       text: "这里盯余量。列表页点【监控该教学班】加入监控项，回本页点【开始监控】才会开始查询。轮询跑在本页里，关掉页面就等于停止监控。"
     });
     const gateWarn = el("div", { class: "sztb-note sztb-bkxk-mo-warn" });
+    const gateJumpBtn = el("button", {
+      class: "sztb-btn",
+      text: "去设置开启 →",
+      attrs: { type: "button", "data-variant": "soft", "data-size": "sm" },
+      on: { click: () => ctx.host.activateTab("bkxk:settings", "#sztb-bkxk-write-api") }
+    });
+    gateWarn.append(
+      el("div", {
+        text: "写接口总开关未开启：监控命中也只会提醒，不会自动抢。",
+        style: { marginBottom: "6px" }
+      }),
+      gateJumpBtn
+    );
     gateWarn.hidden = true;
     const modeRow = el("div", { class: "sztb-bkxk-mo-row" });
     modeRow.appendChild(el("span", { text: "查询模式" }));
@@ -13189,7 +14548,7 @@ ${quiz2.message}` : "");
     modeRow.appendChild(modeSelect);
     modeSelect.addEventListener("change", () => {
       setValue(SITE_ID2, VALUE2.MONITOR_MODE, modeSelect.value);
-      log30.info(`监控模式改为 ${modeSelect.value}`);
+      log29.info(`监控模式改为 ${modeSelect.value}`);
       render2();
     });
     const modeHint = el("span", { class: "sztb-bkxk-mo-meta" });
@@ -13271,9 +14630,6 @@ ${quiz2.message}` : "");
     function syncGate() {
       const on = isEnabled(SITE_ID2, TOGGLE2.WRITE_API);
       gateWarn.hidden = on;
-      if (!on) {
-        gateWarn.textContent = "写接口总开关未开启：监控命中也只会提醒，不会自动抢。要自动抢，请到【设置】页打开「写接口总开关（抢课）」。";
-      }
       return on;
     }
     function metaText(item) {
@@ -13284,7 +14640,7 @@ ${quiz2.message}` : "");
       return parts.join(" ｜ ");
     }
     function buildItem(item, now) {
-      const row3 = el("div", { class: "sztb-bkxk-mo-item" });
+      const row = el("div", { class: "sztb-bkxk-mo-item" });
       const top = el("div", { class: "sztb-bkxk-mo-top" });
       const main2 = el("div", { class: "sztb-bkxk-mo-main" });
       main2.appendChild(el("span", { class: "sztb-bkxk-mo-name", text: item.courseName || "（课名未知）" }));
@@ -13304,7 +14660,7 @@ ${quiz2.message}` : "");
           data: { state: String(remainKey(item.remain)) }
         })
       );
-      row3.appendChild(top);
+      row.appendChild(top);
       const ops = el("div", { class: "sztb-bkxk-mo-ops" });
       const grab = el("button", {
         class: "sztb-btn sztb-bkxk-mo-tiny",
@@ -13333,12 +14689,12 @@ ${quiz2.message}` : "");
       });
       del.addEventListener("click", () => {
         updateMonitor((s) => removeMonitorItem(s, item.teachingClassID).store);
-        log30.info(`已移出监控列表：${item.courseName || item.teachingClassID}`);
+        log29.info(`已移出监控列表：${item.courseName || item.teachingClassID}`);
         render2();
       });
       ops.appendChild(del);
-      row3.appendChild(ops);
-      return row3;
+      row.appendChild(ops);
+      return row;
     }
     startBtn.addEventListener("click", () => {
       startPolling();
@@ -13367,7 +14723,7 @@ ${quiz2.message}` : "");
     });
     resetBtn.addEventListener("click", () => {
       updateMonitor((s) => resetMonitorStats(s));
-      log30.info("已重置监控统计（余量、检查时间、命中次数与上次抢课结果）");
+      log29.info("已重置监控统计（余量、检查时间、命中次数与上次抢课结果）");
       ctx.host.toast("已重置统计，下次检查会重新填", "success");
       render2();
     });
@@ -13387,7 +14743,7 @@ ${quiz2.message}` : "");
         if (!yes) return;
         stopPolling();
         updateMonitor(() => clearMonitor());
-        log30.info(`已清空监控列表（${String(n)} 条）`);
+        log29.info(`已清空监控列表（${String(n)} 条）`);
         ctx.host.toast("已清空监控列表", "success");
         render2();
       });
@@ -13409,6 +14765,81 @@ ${quiz2.message}` : "");
       off();
       window.clearInterval(tickTimer);
     };
+  }
+
+  // src/sites/bkxk/custom-grid.ts
+  var GRID_DAYS = 7;
+  var GRID_SECTIONS = 13;
+  function weeksOverlap(a, b) {
+    const from = Math.max(a.weekFrom, b.weekFrom);
+    const to = Math.min(a.weekTo, b.weekTo);
+    if (from > to) return false;
+    for (let w = from; w <= to; w += 1) {
+      const aRuns = a.parity === null || (a.parity === "单" ? w % 2 === 1 : w % 2 === 0);
+      const bRuns = b.parity === null || (b.parity === "单" ? w % 2 === 1 : w % 2 === 0);
+      if (aRuns && bRuns) return true;
+    }
+    return false;
+  }
+  function hasCellConflict(entries2) {
+    for (let i = 0; i < entries2.length; i += 1) {
+      for (let j = i + 1; j < entries2.length; j += 1) {
+        const a = entries2[i];
+        const b = entries2[j];
+        if (a.courseId !== b.courseId && weeksOverlap(a, b)) return true;
+      }
+    }
+    return false;
+  }
+  function buildCustomWeekGrid(courses) {
+    const buckets = Array.from(
+      { length: GRID_SECTIONS },
+      () => Array.from({ length: GRID_DAYS }, () => [])
+    );
+    for (const course of courses) {
+      if (!course.enabled) continue;
+      const segs = parsePlace(course.place);
+      for (const seg of segs) {
+        if (seg.day === null || seg.day < 1 || seg.day > GRID_DAYS) continue;
+        const from = Math.max(1, seg.sectionFrom);
+        const to = Math.min(GRID_SECTIONS, seg.sectionTo);
+        if (from > to) continue;
+        const entry = {
+          courseId: course.id,
+          name: course.name,
+          color: course.color || "#e8f2fd",
+          place: seg.place,
+          weekFrom: seg.weekFrom,
+          weekTo: seg.weekTo,
+          parity: seg.parity
+        };
+        for (let s = from; s <= to; s += 1) {
+          buckets[s - 1][seg.day - 1].push(entry);
+        }
+      }
+    }
+    return buckets.map(
+      (row, sIdx) => row.map((entries2, dIdx) => ({
+        day: dIdx + 1,
+        section: sIdx + 1,
+        entries: entries2,
+        conflict: hasCellConflict(entries2)
+      }))
+    );
+  }
+  function weekGridStats(grid) {
+    let occupiedCells = 0;
+    let conflictCells = 0;
+    const courseIds = /* @__PURE__ */ new Set();
+    for (const row of grid) {
+      for (const cell of row) {
+        if (cell.entries.length === 0) continue;
+        occupiedCells += 1;
+        if (cell.conflict) conflictCells += 1;
+        for (const e of cell.entries) courseIds.add(e.courseId);
+      }
+    }
+    return { occupiedCells, conflictCells, activeCourseCount: courseIds.size };
   }
 
   // src/sites/bkxk/custom-form.ts
@@ -13531,10 +14962,74 @@ ${quiz2.message}` : "");
 
   // src/sites/bkxk/tabs/custom-style.ts
   var CUSTOM_TAB_CSS = `
+.sztb-bkxk-grid-wrap {
+  display: grid;
+  grid-template-columns: 20px repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  align-items: stretch;
+  font-size: 10px;
+}
+
+.sztb-bkxk-gh {
+  text-align: center;
+  color: var(--sztb-text-dim);
+  font-weight: 600;
+  padding: 2px 0;
+}
+
+.sztb-bkxk-gs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sztb-text-dim);
+  font-variant-numeric: tabular-nums;
+  font-size: 9.5px;
+}
+
+.sztb-bkxk-gc {
+  min-height: 18px;
+  border-radius: 4px;
+  background: var(--sztb-bg-alt);
+  border: 1px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 9.5px;
+  color: #1e293b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 2px;
+  cursor: default;
+}
+
+.sztb-bkxk-gc[data-filled="true"] {
+  border-color: var(--sztb-border-strong);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.sztb-bkxk-gc[data-conflict="true"] {
+  border: 1.5px solid var(--sztb-danger);
+  background-color: var(--sztb-danger-bg);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--sztb-danger) 28%, transparent),
+    color-mix(in srgb, var(--sztb-danger) 28%, transparent) 3px,
+    transparent 3px,
+    transparent 7px
+  );
+  color: var(--sztb-danger-text);
+  font-weight: 800;
+  font-size: 11px;
+  text-shadow: 0 0 3px var(--sztb-bg-panel);
+}
+
 .sztb-bkxk-seg {
   border: 1px solid var(--sztb-border);
-  border-radius: 6px;
-  padding: 6px 8px 8px;
+  border-radius: 8px;
+  background: var(--sztb-bg);
+  padding: 7px 9px 8px;
   margin-bottom: 6px;
 }
 
@@ -13542,8 +15037,9 @@ ${quiz2.message}` : "");
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 4px;
+  margin-bottom: 5px;
   font-size: 12px;
+  font-weight: 500;
   color: var(--sztb-text-dim);
 }
 
@@ -13567,7 +15063,6 @@ ${quiz2.message}` : "");
   flex-wrap: wrap;
 }
 
-/* 数字框很窄，得压掉公共 .sztb-input 的 width:100%（两个类名提高特异性） */
 .sztb-input.sztb-bkxk-num {
   width: 48px;
   text-align: center;
@@ -13585,21 +15080,26 @@ ${quiz2.message}` : "");
 .sztb-bkxk-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
-  border-radius: 6px;
+  gap: 7px;
+  padding: 8px 9px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--sztb-border);
+  background: var(--sztb-surface);
 }
 
+.sztb-bkxk-item:last-child { margin-bottom: 0; }
+
 .sztb-bkxk-item:hover {
-  background: var(--sztb-bg-alt);
+  border-color: var(--sztb-border-strong);
 }
 
 .sztb-bkxk-color {
   flex: 0 0 auto;
-  width: 4px;
-  height: 30px;
-  border-radius: 2px;
-  border: 1px solid var(--sztb-border);
+  width: 5px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
 }
 
 .sztb-bkxk-itemmain {
@@ -13609,16 +15109,21 @@ ${quiz2.message}` : "");
 
 .sztb-bkxk-name {
   display: block;
-  font-size: 13px;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .sztb-bkxk-meta {
   display: block;
   margin-top: 1px;
-  font-size: 12px;
+  font-size: 11.5px;
   line-height: 1.45;
   color: var(--sztb-text-dim);
   word-break: break-word;
+}
+
+.sztb-bkxk-item[data-off="true"] {
+  opacity: 0.7;
 }
 
 .sztb-bkxk-item[data-off="true"] .sztb-bkxk-name {
@@ -13632,7 +15137,6 @@ ${quiz2.message}` : "");
   gap: 4px;
 }
 
-/* 公共样式里勾选框只被 .sztb-row input[type=checkbox] 管，这里的行不是 .sztb-row */
 .sztb-bkxk-item input[type="checkbox"] {
   flex: 0 0 auto;
   margin: 0;
@@ -13642,10 +15146,10 @@ ${quiz2.message}` : "");
   cursor: pointer;
 }
 
-/* 「自定义课程之间有几处冲突」的警示条：红色左边线 */
 .sztb-bkxk-warn {
   border-left-color: var(--sztb-danger);
-  color: var(--sztb-danger);
+  color: var(--sztb-danger-text);
+  background: var(--sztb-danger-bg);
 }
 
 .sztb-bkxk-bad {
@@ -13654,8 +15158,9 @@ ${quiz2.message}` : "");
 `;
 
   // src/sites/bkxk/tabs/custom.ts
-  var log31 = scoped("bkxk/custom-tab");
+  var log30 = scoped("bkxk/custom-tab");
   var BKXK_CUSTOM_TAB_ID = "bkxk:custom";
+  var SHORT_DAYS = ["一", "二", "三", "四", "五", "六", "日"];
   var PARITY_OPTIONS = [
     ["", "每周"],
     ["单", "单周"],
@@ -13679,8 +15184,17 @@ ${quiz2.message}` : "");
       text: "「自定义课程」已在【设置】里关闭：这些课不会参与列表页的冲突追加，也不会注入课表。要使用请到【设置】页打开它，再切回本页。"
     });
     offNote.hidden = true;
-    const body = el("div");
-    const formTitle = el("div", { class: "sztb-group-title", text: "添加自定义课程" });
+    const body = el("div", { style: { display: "flex", flexDirection: "column", gap: "9px" } });
+    const gridMeta = el("span", { class: "sztb-pill", text: "0 节" });
+    const gridContainer = el("div", { class: "sztb-bkxk-grid-wrap" });
+    const previewCard = el(
+      "section",
+      { class: "sztb-card" },
+      el("div", { class: "sztb-card-head" }, el("span", { class: "sztb-card-title", text: "周课表预览" }), gridMeta),
+      gridContainer
+    );
+    const formSummaryTitle = el("span", { text: "添加自定义课程" });
+    const formSummaryMeta = el("span", { class: "sztb-summary-meta", text: "点击展开录入" });
     const nameInput = el("input", {
       class: "sztb-input",
       attrs: { type: "text", placeholder: "例：线性代数（重修）", maxlength: 40 }
@@ -13690,55 +15204,55 @@ ${quiz2.message}` : "");
       attrs: { type: "text", placeholder: "可空，例：张三", maxlength: 30 }
     });
     const segBox = el("div");
-    const addSegBtn = el("button", {
-      class: "sztb-btn",
-      attrs: { type: "button" },
-      text: "再加一段"
-    });
+    const addSegBtn = el("button", { class: "sztb-btn", attrs: { type: "button", "data-size": "sm" }, text: "再加一段" });
     const submitBtn = el("button", {
       class: "sztb-btn",
-      attrs: { type: "button", "data-variant": "primary" },
+      attrs: { type: "button", "data-variant": "primary", "data-size": "sm" },
       text: "添加"
     });
-    const cancelBtn = el("button", {
-      class: "sztb-btn",
-      attrs: { type: "button" },
-      text: "取消编辑"
-    });
+    const cancelBtn = el("button", { class: "sztb-btn", attrs: { type: "button", "data-size": "sm" }, text: "取消编辑" });
     cancelBtn.hidden = true;
     const hint4 = el("div", { class: "sztb-field-hint" });
     hint4.hidden = true;
     const warnBox = el("div", { class: "sztb-note sztb-bkxk-warn" });
     warnBox.hidden = true;
-    const listTitle = el("div", { class: "sztb-group-title", text: "已添加" });
-    const listBox = el("div");
+    const formToolbar = el("div", { class: "sztb-toolbar" }, addSegBtn, submitBtn, cancelBtn);
+    const segField = el(
+      "div",
+      { class: "sztb-field" },
+      el("label", { class: "sztb-field-label", text: "上课时间" }),
+      segBox
+    );
+    const formDetails = el(
+      "details",
+      { class: "sztb-card-details" },
+      el("summary", {}, formSummaryTitle, formSummaryMeta),
+      el(
+        "div",
+        { class: "sztb-card-details-body" },
+        el("div", { class: "sztb-field" }, el("label", { class: "sztb-field-label", text: "课程名" }), nameInput),
+        el("div", { class: "sztb-field" }, el("label", { class: "sztb-field-label", text: "教师" }), teacherInput),
+        segField,
+        formToolbar,
+        hint4
+      )
+    );
+    formDetails.open = courses.length === 0;
+    const listTitle = el("span", { class: "sztb-card-title", text: "已添加" });
     const clearBtn = el("button", {
       class: "sztb-btn",
-      attrs: { type: "button", "data-variant": "danger" },
+      attrs: { type: "button", "data-variant": "danger", "data-size": "sm" },
       text: "清空全部"
     });
-    const formToolbar = el("div", { class: "sztb-toolbar" }, addSegBtn, submitBtn, cancelBtn);
-    const listToolbar = el("div", { class: "sztb-toolbar" }, clearBtn);
-    const segField = el("div", { class: "sztb-field" });
-    segField.appendChild(el("label", { class: "sztb-field-label", text: "上课时间" }));
-    segField.appendChild(segBox);
-    const noteTop = el("div", {
-      class: "sztb-note",
-      text: "课程名与地点必填，教师可空。时间用下面的下拉与数字框填 —— 不用也不能手写时间文本（写错了自己也不知道）。这里加的课会参与 ① 列表页的冲突提示 ② 课表页（站点自己画的课表里会带上「自定义」标签）。"
-    });
-    body.appendChild(noteTop);
-    body.appendChild(formTitle);
-    body.appendChild(field2("课程名", nameInput));
-    body.appendChild(field2("教师", teacherInput));
-    body.appendChild(segField);
-    body.appendChild(formToolbar);
-    body.appendChild(hint4);
-    body.appendChild(warnBox);
-    body.appendChild(listTitle);
-    body.appendChild(listBox);
-    body.appendChild(listToolbar);
-    root.appendChild(offNote);
-    root.appendChild(body);
+    const listBox = el("div");
+    const listCard = el(
+      "section",
+      { class: "sztb-card" },
+      el("div", { class: "sztb-card-head" }, listTitle, clearBtn),
+      listBox
+    );
+    body.append(previewCard, warnBox, listCard, formDetails);
+    root.append(offNote, body);
     function applyGate() {
       const on = isEnabled(SITE_ID2, TOGGLE2.CUSTOM_COURSES);
       offNote.hidden = on;
@@ -13749,12 +15263,6 @@ ${quiz2.message}` : "");
       if (applyGate()) return true;
       ctx.host.toast("「自定义课程」已在【设置】里关闭", "warn");
       return false;
-    }
-    function field2(label, control) {
-      const box = el("div", { class: "sztb-field" });
-      box.appendChild(el("label", { class: "sztb-field-label", text: label }));
-      box.appendChild(control);
-      return box;
     }
     function showHint(text2) {
       hint4.textContent = text2;
@@ -13775,9 +15283,7 @@ ${quiz2.message}` : "");
         attrs: { type: "text", inputmode: "numeric", maxlength: 2 }
       });
       input2.value = value;
-      input2.addEventListener("input", () => {
-        onChange(input2.value);
-      });
+      input2.addEventListener("input", () => onChange(input2.value));
       return input2;
     }
     function optionEl(value, label) {
@@ -13789,9 +15295,7 @@ ${quiz2.message}` : "");
       const sel = el("select", { class: "sztb-select sztb-bkxk-parity" });
       for (const [v, label] of PARITY_OPTIONS) sel.appendChild(optionEl(v, label));
       sel.value = value;
-      sel.addEventListener("change", () => {
-        onChange(sel.value);
-      });
+      sel.addEventListener("change", () => onChange(sel.value));
       return sel;
     }
     function daySelect(value, onChange) {
@@ -13799,9 +15303,7 @@ ${quiz2.message}` : "");
       sel.appendChild(optionEl("", "—"));
       for (let d = 1; d <= 7; d += 1) sel.appendChild(optionEl(String(d), CN_WEEKDAY[d] ?? ""));
       sel.value = value;
-      sel.addEventListener("change", () => {
-        onChange(sel.value);
-      });
+      sel.addEventListener("change", () => onChange(sel.value));
       return sel;
     }
     function placeInput(value, onChange) {
@@ -13810,9 +15312,7 @@ ${quiz2.message}` : "");
         attrs: { type: "text", placeholder: "例：致理楼L1-707", maxlength: 60 }
       });
       input2.value = value;
-      input2.addEventListener("input", () => {
-        onChange(input2.value);
-      });
+      input2.addEventListener("input", () => onChange(input2.value));
       return input2;
     }
     function line(...nodes) {
@@ -13828,71 +15328,26 @@ ${quiz2.message}` : "");
       const head = el("div", { class: "sztb-bkxk-seghead" });
       head.appendChild(el("span", { text: `第 ${String(index + 1)} 段` }));
       if (segs.length > 1) {
-        const del = el("button", {
-          class: "sztb-btn",
-          attrs: { type: "button" },
-          text: "删除这段"
-        });
-        del.addEventListener("click", () => {
-          segs.splice(index, 1);
-          renderSegs();
-        });
-        head.appendChild(del);
+        head.appendChild(
+          el("button", {
+            class: "sztb-btn",
+            attrs: { type: "button", "data-size": "sm" },
+            text: "删除这段",
+            on: {
+              click: () => {
+                segs.splice(index, 1);
+                renderSegs();
+              }
+            }
+          })
+        );
       }
       block.appendChild(head);
       const grid = el("div", { class: "sztb-bkxk-grid" });
-      for (const node of gridRow(
-        "周次",
-        line(
-          numInput(draft.weekFrom, (v) => {
-            patchSeg(index, { weekFrom: v });
-          }),
-          "到",
-          numInput(draft.weekTo, (v) => {
-            patchSeg(index, { weekTo: v });
-          }),
-          paritySelect(draft.parity, (v) => {
-            patchSeg(index, { parity: v });
-          })
-        )
-      )) {
-        grid.appendChild(node);
-      }
-      for (const node of gridRow(
-        "星期",
-        line(
-          daySelect(draft.day, (v) => {
-            patchSeg(index, { day: v });
-          })
-        )
-      )) {
-        grid.appendChild(node);
-      }
-      for (const node of gridRow(
-        "节次",
-        line(
-          numInput(draft.sectionFrom, (v) => {
-            patchSeg(index, { sectionFrom: v });
-          }),
-          "到",
-          numInput(draft.sectionTo, (v) => {
-            patchSeg(index, { sectionTo: v });
-          }),
-          "节"
-        )
-      )) {
-        grid.appendChild(node);
-      }
-      for (const node of gridRow(
-        "地点",
-        line(
-          placeInput(draft.place, (v) => {
-            patchSeg(index, { place: v });
-          })
-        )
-      )) {
-        grid.appendChild(node);
-      }
+      for (const node of gridRow("周次", line(numInput(draft.weekFrom, (v) => patchSeg(index, { weekFrom: v })), "到", numInput(draft.weekTo, (v) => patchSeg(index, { weekTo: v })), paritySelect(draft.parity, (v) => patchSeg(index, { parity: v }))))) grid.appendChild(node);
+      for (const node of gridRow("星期", line(daySelect(draft.day, (v) => patchSeg(index, { day: v }))))) grid.appendChild(node);
+      for (const node of gridRow("节次", line(numInput(draft.sectionFrom, (v) => patchSeg(index, { sectionFrom: v })), "到", numInput(draft.sectionTo, (v) => patchSeg(index, { sectionTo: v })), "节"))) grid.appendChild(node);
+      for (const node of gridRow("地点", line(placeInput(draft.place, (v) => patchSeg(index, { place: v }))))) grid.appendChild(node);
       block.appendChild(grid);
       return block;
     }
@@ -13900,12 +15355,50 @@ ${quiz2.message}` : "");
       segBox.textContent = "";
       for (let i = 0; i < segs.length; i += 1) {
         const d = segs[i];
-        if (d === void 0) continue;
-        segBox.appendChild(buildSegRow(i, d));
+        if (d !== void 0) segBox.appendChild(buildSegRow(i, d));
+      }
+    }
+    function renderWeekGrid() {
+      const grid = buildCustomWeekGrid(courses);
+      const stats = weekGridStats(grid);
+      previewCard.hidden = stats.occupiedCells === 0;
+      if (stats.occupiedCells === 0) return;
+      gridMeta.textContent = stats.conflictCells > 0 ? `${stats.occupiedCells} 节 · ${stats.conflictCells} 处冲突` : `${stats.activeCourseCount} 门 · ${stats.occupiedCells} 节`;
+      gridMeta.dataset["tone"] = stats.conflictCells > 0 ? "error" : "accent";
+      gridContainer.textContent = "";
+      gridContainer.appendChild(el("div", { class: "sztb-bkxk-gh", text: "" }));
+      for (const d of SHORT_DAYS) gridContainer.appendChild(el("div", { class: "sztb-bkxk-gh", text: d }));
+      for (let s = 0; s < grid.length; s += 1) {
+        gridContainer.appendChild(el("div", { class: "sztb-bkxk-gs", text: String(s + 1) }));
+        for (const cell of grid[s]) {
+          if (cell.entries.length === 0) {
+            gridContainer.appendChild(el("div", { class: "sztb-bkxk-gc" }));
+            continue;
+          }
+          const first = cell.entries[0];
+          const tipLines = cell.entries.map((e) => {
+            const p = e.parity ? `(${e.parity})` : "";
+            return `${e.name}｜${e.weekFrom}-${e.weekTo}周${p}${e.place ? `｜${e.place}` : ""}`;
+          });
+          if (cell.conflict) tipLines.unshift("⚠ 存在时间冲突");
+          const label = cell.conflict ? "!" : cell.entries.length > 1 ? `${first.name.slice(0, 1)}+` : first.name.slice(0, 2);
+          const node = el("div", {
+            class: "sztb-bkxk-gc",
+            text: label,
+            attrs: { title: `${CN_WEEKDAY[cell.day]} 第${cell.section}节
+${tipLines.join("\n")}` },
+            data: {
+              filled: "true",
+              ...cell.conflict ? { conflict: "true" } : {}
+            }
+          });
+          if (!cell.conflict) node.style.background = first.color;
+          gridContainer.appendChild(node);
+        }
       }
     }
     function scrollToForm() {
-      formTitle.scrollIntoView({ block: "start" });
+      formDetails.scrollIntoView({ block: "start" });
     }
     function resetForm() {
       editingId = null;
@@ -13914,7 +15407,8 @@ ${quiz2.message}` : "");
       segs = [emptySegment()];
       renderSegs();
       hideHint();
-      formTitle.textContent = "添加自定义课程";
+      formSummaryTitle.textContent = "添加自定义课程";
+      formSummaryMeta.textContent = courses.length === 0 ? "必填：课程名、时间与地点" : "点击展开录入";
       submitBtn.textContent = "添加";
       cancelBtn.hidden = true;
     }
@@ -13936,10 +15430,8 @@ ${quiz2.message}` : "");
       }
       const parsed = parsePlace(place);
       if (parsed.length !== segs.length) {
-        log31.warn(
-          `生成的时间文本与解析结果对不上：${place}（解析出 ${String(parsed.length)} 段，表单有 ${String(segs.length)} 段）`
-        );
-        const msg = "时间文本生成异常，已取消本次提交（请把这条日志报给开发者）";
+        log30.warn(`生成的时间文本与解析结果对不上：${place}`);
+        const msg = "时间文本生成异常，已取消本次提交";
         showHint(msg);
         ctx.host.toast(msg, "error");
         return;
@@ -13949,7 +15441,8 @@ ${quiz2.message}` : "");
       const next = editing === null ? appendCourse(courses, draft, makeCourseId(Date.now(), Math.random())) : updateCourse(courses, editing, draft);
       mutate(next);
       resetForm();
-      log31.info(`${editing === null ? "添加" : "修改"}自定义课程「${name}」（${place}）`);
+      if (editing !== null) formDetails.open = false;
+      log30.info(`${editing === null ? "添加" : "修改"}自定义课程「${name}」（${place}）`);
       ctx.host.toast(editing === null ? "已添加" : "已保存修改", "success");
     }
     function beginEdit(course) {
@@ -13963,15 +15456,17 @@ ${quiz2.message}` : "");
         const msg = "这门课原本的时间文本解析不出，已按默认值回填，请重新填写";
         showHint(msg);
         ctx.host.toast(msg, "warn");
-        log31.warn(`自定义课程「${course.name}」的 place 解析不出：${course.place}`);
+        log30.warn(`自定义课程「${course.name}」的 place 解析不出：${course.place}`);
       } else {
         segs = drafts.map((d) => ({ ...d }));
         hideHint();
       }
       renderSegs();
-      formTitle.textContent = `修改：${course.name}`;
+      formSummaryTitle.textContent = `修改：${course.name}`;
+      formSummaryMeta.textContent = "编辑中";
       submitBtn.textContent = "保存修改";
       cancelBtn.hidden = false;
+      formDetails.open = true;
       scrollToForm();
     }
     function buildItem(course) {
@@ -13987,59 +15482,50 @@ ${quiz2.message}` : "");
           return;
         }
         mutate(setCourseEnabled(courses, course.id, toggle.checked));
-        log31.info(`${toggle.checked ? "启用" : "停用"}自定义课程「${course.name}」`);
+        log30.info(`${toggle.checked ? "启用" : "停用"}自定义课程「${course.name}」`);
       });
       item.appendChild(toggle);
       const main2 = el("div", { class: "sztb-bkxk-itemmain" });
       main2.appendChild(el("span", { class: "sztb-bkxk-name", text: course.name }));
-      main2.appendChild(
-        el("span", {
-          class: "sztb-bkxk-meta",
-          text: course.teacher === "" ? course.place : `${course.teacher} ｜ ${course.place}`
-        })
-      );
+      main2.appendChild(el("span", { class: "sztb-bkxk-meta", text: course.teacher === "" ? course.place : `${course.teacher} ｜ ${course.place}` }));
       const parsedCount = parsePlace(course.place).length;
       main2.appendChild(
         el("span", {
           class: parsedCount === 0 ? "sztb-bkxk-meta sztb-bkxk-bad" : "sztb-bkxk-meta",
-          text: parsedCount === 0 ? "时间未解析：这门课不会参与冲突计算，也不会注入课表（建议【修改】重填）" : `解析出 ${String(parsedCount)} 段`
+          text: parsedCount === 0 ? "时间未解析：不参与冲突计算与课表注入（建议修改重填）" : `解析出 ${String(parsedCount)} 段`
         })
       );
       item.appendChild(main2);
       const ops = el("div", { class: "sztb-bkxk-ops" });
-      const editBtn = el("button", { class: "sztb-btn", attrs: { type: "button" }, text: "修改" });
-      editBtn.addEventListener("click", () => {
-        beginEdit(course);
-      });
-      const delBtn = el("button", {
-        class: "sztb-btn",
-        attrs: { type: "button", "data-variant": "danger" },
-        text: "删除"
-      });
-      delBtn.addEventListener("click", () => {
-        if (!guard()) return;
-        const wasEditing = editingId === course.id;
-        mutate(removeCourse(courses, course.id));
-        if (wasEditing) resetForm();
-        log31.info(`删除自定义课程「${course.name}」`);
-        ctx.host.toast("已删除", "success");
-      });
-      ops.appendChild(editBtn);
-      ops.appendChild(delBtn);
+      ops.append(
+        el("button", { class: "sztb-btn", attrs: { type: "button", "data-size": "sm" }, text: "修改", on: { click: () => beginEdit(course) } }),
+        el("button", {
+          class: "sztb-btn",
+          attrs: { type: "button", "data-variant": "danger", "data-size": "sm" },
+          text: "删除",
+          on: {
+            click: () => {
+              if (!guard()) return;
+              const wasEditing = editingId === course.id;
+              mutate(removeCourse(courses, course.id));
+              if (wasEditing) resetForm();
+              log30.info(`删除自定义课程「${course.name}」`);
+              ctx.host.toast("已删除", "success");
+            }
+          }
+        })
+      );
       item.appendChild(ops);
       return item;
     }
     function renderList() {
       listBox.textContent = "";
       listTitle.textContent = `已添加（${String(courses.length)} 门）`;
+      clearBtn.hidden = courses.length === 0;
       if (courses.length === 0) {
-        listBox.appendChild(
-          el("div", { class: "sztb-empty", text: "还没有自定义课程。上面填一门，点【添加】。" })
-        );
-        listToolbar.hidden = true;
+        listBox.appendChild(el("div", { class: "sztb-empty", text: "还没有自定义课程。在下方展开表单添加第一门课。" }));
         return;
       }
-      listToolbar.hidden = false;
       for (const c of courses) listBox.appendChild(buildItem(c));
     }
     function renderConflicts() {
@@ -14050,11 +15536,12 @@ ${quiz2.message}` : "");
         return;
       }
       warnBox.hidden = false;
-      warnBox.textContent = `自定义课程之间有 ${String(n)} 处时间冲突（不影响使用，只是提醒）`;
+      warnBox.textContent = `自定义课程间有 ${String(n)} 处时间冲突，已在周课表标红。`;
     }
     function mutate(next) {
       courses = next;
       writeCustomCourses(next);
+      renderWeekGrid();
       renderList();
       renderConflicts();
       refreshTimetable();
@@ -14070,12 +15557,10 @@ ${quiz2.message}` : "");
       segs.push(emptySegment());
       renderSegs();
     });
-    submitBtn.addEventListener("click", () => {
-      submit();
-    });
+    submitBtn.addEventListener("click", () => submit());
     cancelBtn.addEventListener("click", () => {
       resetForm();
-      scrollToForm();
+      if (courses.length > 0) formDetails.open = false;
     });
     clearBtn.addEventListener("click", () => {
       if (!guard()) return;
@@ -14089,11 +15574,13 @@ ${quiz2.message}` : "");
         if (!ok) return;
         mutate([]);
         resetForm();
-        log31.info(`清空自定义课程：删除 ${String(n)} 门`);
+        formDetails.open = true;
+        log30.info(`清空自定义课程：删除 ${String(n)} 门`);
         ctx.host.toast("已清空", "success");
       });
     });
     renderSegs();
+    renderWeekGrid();
     renderList();
     renderConflicts();
     applyGate();
@@ -14117,7 +15604,7 @@ ${quiz2.message}` : "");
   };
 
   // src/sites/bkxk/index.ts
-  var log32 = scoped("site/bkxk");
+  var log31 = scoped("site/bkxk");
   var HOSTS2 = ["bkxk.szu.edu.cn"];
   var PAGES2 = [`*default/${PAGE_MARK.GRAB}*`, `*default/${PAGE_MARK.CURRICULUM}*`];
   var bkxkAdapter = {
@@ -14143,13 +15630,13 @@ ${quiz2.message}` : "");
       registerBkxkSettings();
       const carried = runCustomCarry();
       if (lines.length > 0) {
-        log32.info(`已从旧版迁移 ${lines.length} 条内容，详情见日志页`);
+        log31.info(`已从旧版迁移 ${lines.length} 条内容，详情见日志页`);
       }
       if (carried.length > 0) {
-        log32.info(`自定义课程已搬到通用键（${carried.length} 条说明见日志页）`);
+        log31.info(`自定义课程已搬到通用键（${carried.length} 条说明见日志页）`);
       }
       if (lines.length === 0 && carried.length === 0) {
-        log32.debug(`无旧数据需要迁移（earlyInit @ ${ctx.url.pathname}）`);
+        log31.debug(`无旧数据需要迁移（earlyInit @ ${ctx.url.pathname}）`);
       }
     },
     /** 挂载期：DOM 已就绪，可以安全地把配置推给运行时并报登录态。 */
@@ -14159,15 +15646,34 @@ ${quiz2.message}` : "");
       bindMonitorPanel(ctx.panel);
       const session = readSession();
       if (!session.loggedIn) {
-        log32.warn("未读到有效登录态：学号或 token 缺失，功能接口会失败。请先在站内完成登录。");
+        log31.warn("未读到有效登录态：学号或 token 缺失，功能接口会失败。请先在站内完成登录。");
       } else {
-        log32.info(`站点已就绪：${sessionSummary(session)}`);
+        log31.info(`站点已就绪：${sessionSummary(session)}`);
       }
-      log32.info(`功能页=${String(ctx.isFeaturePage)}（任务 / 监控 / 自定义 / 设置四个站点标签页已就绪）`);
+      log31.info(`功能页=${String(ctx.isFeaturePage)}（任务 / 监控 / 自定义 / 设置四个站点标签页已就绪）`);
       startListInjection(ctx.panel);
       startTimetableInjection();
     }
   };
+  registerSiteDiagnostic(SITE_ID2, () => {
+    const session = readSession();
+    const tasks = loadTaskStore().items.length;
+    const monitors = loadMonitorStore().items.length;
+    const writeOn = isEnabled(SITE_ID2, TOGGLE2.WRITE_API);
+    return {
+      loggedIn: session.loggedIn,
+      badge: session.loggedIn ? "已登录" : "未登录",
+      source: "读取页面 sessionStorage 登录态与本地队列",
+      fields: [
+        { label: "学号", value: session.studentCode || "未读到", secret: session.studentCode !== "" },
+        { label: "Token", value: session.token ? "已就绪" : "缺失", tone: session.token ? "ok" : "error" },
+        { label: "选课批次码", value: session.batchCode || "未读到", tone: session.batchCode ? "neutral" : "warn" },
+        { label: "校区", value: session.campus || "默认" },
+        { label: "写接口总开关", value: writeOn ? "已开启" : "已关闭", tone: writeOn ? "warn" : "ok" },
+        { label: "队列 / 监控", value: `${tasks} 条 / ${monitors} 条` }
+      ]
+    };
+  });
 
   // src/sites/index.ts
   function registerSites() {
@@ -14181,23 +15687,22 @@ ${quiz2.message}` : "");
   }
 
   // src/main.ts
-  var log33 = scoped("main");
+  var log32 = scoped("main");
   var VERSION = true ? "1.2.22.3" : "0.0.0-dev";
-  var BUILD_TIME = true ? "2026-12-23T11:26:55.876Z" : null;
-  var BUILD_NO = true ? 25 : null;
+  var BUILD_TIME = true ? "2026-12-23T12:20:33.170Z" : null;
+  var BUILD_NO = true ? 32 : null;
   var VERSION_LABEL = BUILD_NO === null ? `v${VERSION}` : `v${VERSION}#${BUILD_NO}`;
   function wireSites() {
     registerSites();
     setSiteNameResolver((siteId) => allAdapters().find((a) => a.id === siteId)?.name ?? siteId);
-    setCurrentSiteResolver(() => booted?.adapterId ?? null);
+    setCurrentSiteIdResolver(() => booted?.adapterId ?? null);
+    setPanelResetHandler(() => booted?.panel.resetLayout());
     setOwnSettingsTabResolver(hasOwnSettingsTab);
   }
   var booted = null;
   var COMMON_TABS = [
     { siteId: COMMON_SITE_ID, tab: settingsTab },
-    { siteId: COMMON_SITE_ID, tab: logTab },
-    { siteId: COMMON_SITE_ID, tab: loginTab },
-    { siteId: COMMON_SITE_ID, tab: statusTab }
+    { siteId: COMMON_SITE_ID, tab: logTab }
   ];
   function boot(url, res) {
     if (booted !== null) {
@@ -14206,19 +15711,21 @@ ${quiz2.message}` : "");
     }
     const adapter = res.adapter;
     const siteTabs = adapter !== null ? adapter.tabs.map((tab) => ({ siteId: adapter.id, tab })) : [];
-    setStatusProvider(() => ({
+    setStatusSnapshotProvider(() => ({
       resolution: res.reason,
       adapterId: res.adapter?.id ?? null,
+      adapterName: res.adapter?.name ?? null,
       inject: res.inject,
       autoExpand: res.autoExpand,
       tabCount: siteTabs.length + COMMON_TABS.length,
       registeredAdapters: allAdapters().map((a) => a.id),
       buildTime: BUILD_TIME,
-      version: VERSION
+      version: VERSION,
+      buildNo: BUILD_NO
     }));
     const panel3 = createPanel(style_default, [...COMMON_TABS, ...siteTabs], { siteName: adapter?.name ?? null });
     booted = { panel: panel3, adapterId: res.adapter?.id ?? null };
-    log33.info(
+    log32.info(
       `深大人工具箱 ${VERSION_LABEL} 已装载（host=${url.hostname}，分派=${res.reason}，站点=${res.adapter?.id ?? "无"}，功能页=${res.autoExpand ? "是" : "否"}）`
     );
     res.adapter?.init?.({
@@ -14234,10 +15741,10 @@ ${quiz2.message}` : "");
       const nextAdapter = res.adapter?.id ?? null;
       if (nextAdapter === (booted?.adapterId ?? null) && res.inject) return;
       if (!res.inject) {
-        log33.debug(`站内跳转后不再属于支持范围，保持现有悬浮窗`);
+        log32.debug(`站内跳转后不再属于支持范围，保持现有悬浮窗`);
         return;
       }
-      log33.info(`站内跳转导致重新分派：${url.pathname}`);
+      log32.info(`站内跳转导致重新分派：${url.pathname}`);
       boot(url, res);
     };
     window.addEventListener("hashchange", onNavigate);
@@ -14263,9 +15770,9 @@ ${quiz2.message}` : "");
     if (res.adapter?.earlyInit !== void 0) {
       try {
         res.adapter.earlyInit({ adapter: res.adapter, url });
-        log33.debug(`已执行启动期钩子：${res.adapter.id}`);
+        log32.debug(`已执行启动期钩子：${res.adapter.id}`);
       } catch (err) {
-        log33.error(`启动期钩子执行失败：${res.adapter.id}`, err);
+        log32.error(`启动期钩子执行失败：${res.adapter.id}`, err);
       }
     }
     whenDomReady(() => {

@@ -20,15 +20,17 @@
  */
 
 import { scoped } from '../../common/core/log.ts';
+import { registerSiteDiagnostic } from '../../common/core/diagnostics.ts';
+import { isEnabled } from '../../common/core/settings.ts';
 import type { SiteAdapter } from '../types.ts';
-import { BKXK_TOGGLES, PAGE_MARK, applyBkxkSettings, registerBkxkSettings, SITE_ID } from './settings.ts';
+import { BKXK_TOGGLES, PAGE_MARK, TOGGLE, applyBkxkSettings, registerBkxkSettings, SITE_ID } from './settings.ts';
 import { readSession, sessionSummary } from './session.ts';
 import { runCustomCarry, runMigration } from './legacy.ts';
 import { installHijack } from './hijack.ts';
 import { startListInjection } from './list.ts';
 import { startTimetableInjection } from './timetable.ts';
-import { bindMonitorPanel } from './monitor.ts';
-import { bindTaskPanel } from './tasks.ts';
+import { bindMonitorPanel, loadMonitorStore } from './monitor.ts';
+import { bindTaskPanel, loadTaskStore } from './tasks.ts';
 import { BKXK_TASKS_TAB } from './tabs/tasks.ts';
 import { BKXK_MONITOR_TAB } from './tabs/monitor.ts';
 import { BKXK_CUSTOM_TAB } from './tabs/custom.ts';
@@ -112,3 +114,23 @@ export const bkxkAdapter: SiteAdapter = {
     startTimetableInjection();
   },
 };
+
+registerSiteDiagnostic(SITE_ID, () => {
+  const session = readSession();
+  const tasks = loadTaskStore().items.length;
+  const monitors = loadMonitorStore().items.length;
+  const writeOn = isEnabled(SITE_ID, TOGGLE.WRITE_API);
+  return {
+    loggedIn: session.loggedIn,
+    badge: session.loggedIn ? '已登录' : '未登录',
+    source: '读取页面 sessionStorage 登录态与本地队列',
+    fields: [
+      { label: '学号', value: session.studentCode || '未读到', secret: session.studentCode !== '' },
+      { label: 'Token', value: session.token ? '已就绪' : '缺失', tone: session.token ? 'ok' : 'error' },
+      { label: '选课批次码', value: session.batchCode || '未读到', tone: session.batchCode ? 'neutral' : 'warn' },
+      { label: '校区', value: session.campus || '默认' },
+      { label: '写接口总开关', value: writeOn ? '已开启' : '已关闭', tone: writeOn ? 'warn' : 'ok' },
+      { label: '队列 / 监控', value: `${tasks} 条 / ${monitors} 条` },
+    ],
+  };
+});

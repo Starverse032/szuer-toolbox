@@ -85,6 +85,19 @@ function mountTasksTab(root: HTMLElement, ctx: TabContext): () => void {
   });
 
   const gateWarn = el('div', { class: 'sztb-note sztb-bkxk-tk-warn' });
+  const gateJumpBtn = el('button', {
+    class: 'sztb-btn',
+    text: '去设置开启 →',
+    attrs: { type: 'button', 'data-variant': 'soft', 'data-size': 'sm' },
+    on: { click: () => ctx.host.activateTab('bkxk:settings', '#sztb-bkxk-write-api') },
+  });
+  gateWarn.append(
+    el('div', {
+      text: '写接口总开关未开启：点【开始抢课】不会发出任何请求。',
+      style: { marginBottom: '6px' },
+    }),
+    gateJumpBtn,
+  );
   gateWarn.hidden = true;
 
   const summary = el('div', { class: 'sztb-group-title' });
@@ -159,11 +172,6 @@ function mountTasksTab(root: HTMLElement, ctx: TabContext): () => void {
   function syncGate(): boolean {
     const on = isEnabled(SITE_ID, TOGGLE.WRITE_API);
     gateWarn.hidden = on;
-    if (!on) {
-      gateWarn.textContent =
-        '写接口总开关未开启：点【开始抢课】不会发出任何请求。' +
-        '要真的抢课，请到【设置】页打开「写接口总开关（抢课）」。';
-    }
     return on;
   }
 

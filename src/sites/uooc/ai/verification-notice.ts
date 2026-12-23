@@ -1,4 +1,5 @@
 import { isEnabled } from '../../../common/core/settings.ts';
+import { sendSystemNotice } from '../../../common/core/notify.ts';
 import { noticePost } from '../notice.ts';
 import { SITE_ID, TOGGLE } from '../settings.ts';
 
@@ -69,6 +70,7 @@ export function watchVerificationPrompt(exam: Document, frame: HTMLIFrameElement
     if (visible) {
       dismiss = noticePost('测验验证码已弹出，请在试卷页面手动完成验证', 'warn', { dedupe: false });
       playQuizAlertSound('verification');
+      sendSystemNotice('需要完成人机验证', '优课测验弹出验证码，请切回试卷页面手动完成验证。', { tag: 'uooc-captcha' });
     } else {
       dismiss?.();
       dismiss = undefined;

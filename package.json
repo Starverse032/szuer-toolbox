@@ -1,7 +1,7 @@
 {
   "name": "szuer-toolbox",
   "version": "1.2.22",
-  "userscriptVersion": "1.2.22.3",
+  "userscriptVersion": "1.2.22.4",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "description": "深大人工具箱 —— 面向深圳大学校园站点的一体化油猴脚本（框架 + 站点适配层 + 统一悬浮窗）",

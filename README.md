@@ -9,11 +9,11 @@
 
 ---
 
-## 本地 CLI 接入 · v1.2.22.3
+## 本地 CLI 接入 · v1.2.22.4
 
 直接使用本机已登录的 Codex 或 Antigravity CLI。可选具体模型和推理强度，也可沿用旧方案的 CLI 默认模型。无需 Codex Enhanced、DeepSeek API Key 或开发环境依赖。仅在课程允许使用 AI 的场景下使用。
 
-[下载 v1.2.22.3 完整源码和桥接安装器](https://github.com/Starverse032/szuer-toolbox/archive/refs/heads/release-v1.2.22.3.zip) · [安装或更新油猴脚本](https://raw.githubusercontent.com/Starverse032/szuer-toolbox/release-v1.2.22.3/dist/szuer-toolbox.user.js)
+[下载 v1.2.22.4 完整源码和桥接安装器](https://github.com/Starverse032/szuer-toolbox/archive/refs/heads/release-v1.2.22.4.zip) · [安装或更新油猴脚本](https://raw.githubusercontent.com/Starverse032/szuer-toolbox/release-v1.2.22.4/dist/szuer-toolbox.user.js)
 
 ### Windows 首次配置
 
